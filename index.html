@@ -19,19 +19,20 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 ::selection{background:var(--jaune);color:#1c2127}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--sol);color:var(--encre);font:16px/1.45 Overpass,system-ui,sans-serif;height:100dvh;display:grid;grid-template:auto auto minmax(0,1fr)/var(--panneau) minmax(0,1fr);grid-template-areas:"tete carte" "nav carte" "vues carte";scrollbar-color:var(--trait) transparent;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,p{margin:0}
 h2{font-size:20px;font-weight:800;line-height:1.2;text-wrap:balance}
 input,select,button{font:inherit;color:inherit}
 svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Overpass est dessinée haut dans sa ligne : 2px de plus au-dessus la recentrent */
-button{min-height:44px;padding:9px 14px 7px;border:1.5px solid var(--trait);border-radius:10px;background:var(--plan);font-weight:600;line-height:1.25;cursor:pointer;touch-action:manipulation;transition:background-color .15s,border-color .15s,scale .15s var(--sort)}
+button{min-height:44px;padding:9px 14px 7px;border:1.5px solid var(--trait);border-radius:10px;background:var(--plan);font-weight:600;line-height:1.25;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background-color .15s,border-color .15s,scale .15s var(--sort)}
 button:active{scale:.97}
 button:disabled{opacity:.6;cursor:default}
 button.action{background:var(--jaune);border-color:var(--jaune);color:#1c2127;font-weight:800}
 button.lien{border-color:transparent;background:none;color:var(--bleu-t);padding-inline:8px}
 button.rond{width:44px;padding:0;display:grid;place-items:center;border-color:transparent;background:none}
-@media(hover:hover){button:hover{border-color:var(--bleu-t)}button.action:hover{background:#ffdb52;border-color:#ffdb52}button.lien:hover,button.rond:hover{background:var(--creux);border-color:transparent}}
+@media(hover:hover) and (pointer:fine){button:hover{border-color:var(--bleu-t)}button.action:hover{background:#ffdb52;border-color:#ffdb52}button.lien:hover,button.rond:hover{background:var(--creux);border-color:transparent}}
 :focus-visible{outline:3px solid var(--jaune);outline-offset:2px;box-shadow:0 0 0 2px #1c2127}
 input:not([type=checkbox],[type=range]),select{width:100%;min-height:44px;padding:9px 12px 7px;border:1.5px solid var(--trait);border-radius:10px;background:var(--plan)}
 input::placeholder{color:var(--gris)}
@@ -50,7 +51,7 @@ label{font-size:14px;color:var(--gris)}
 
 header{grid-area:tete;background:var(--bleu);color:#fff;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top))}
 header label{color:#fff}
-header button.rond:hover{background:#fff2}
+@media(hover:hover) and (pointer:fine){header button.rond:hover{background:#fff2}}
 #resume{display:none;justify-content:space-between;align-items:center;gap:10px}
 #question{font-size:26px;font-weight:800;line-height:1.1;margin:6px 0 12px}.calcule #question{display:none}
 #titre{font-size:22px;font-weight:800;line-height:1.15;text-wrap:balance;padding-top:3px}
@@ -66,13 +67,14 @@ header button.rond:hover{background:#fff2}
 .champ{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.champ+.champ{border-top:1px solid #d3d8d8}
 .villes input:not([type=checkbox],[type=range]){border:0;background:none;min-height:50px;padding-inline:4px;font-size:17px;font-weight:600;text-overflow:ellipsis}
 .villes input::placeholder{font-weight:400;color:#56606a}
-.villes button.rond{color:var(--bleu)}.villes button.rond:hover{background:#e6eaea}
+.villes button.rond{color:var(--bleu)}@media(hover:hover) and (pointer:fine){.villes button.rond:hover{background:#e6eaea}}
 .villes input:focus-visible{outline-offset:-3px;box-shadow:none;outline-color:var(--bleu);border-radius:8px}
 .combo{position:relative}
 .combo ul{position:absolute;z-index:1100;inset:calc(100% + 2px) auto auto -26px;width:calc(100% + 122px);margin:0;padding:4px;list-style:none;background:var(--plan);color:var(--encre);color-scheme:light dark;border-radius:12px;box-shadow:0 8px 28px #0005}
 #l-vers{width:calc(100% + 78px)}
 .combo li{padding:10px 12px 8px;min-height:48px;border-radius:8px;cursor:pointer;line-height:1.25;font-weight:600}
-.combo li[aria-selected=true],.combo li:hover{background:var(--bleu);color:#fff}
+.combo li[aria-selected=true]{background:var(--bleu);color:#fff}
+@media(hover:hover) and (pointer:fine){.combo li:hover{background:var(--bleu);color:#fff}}
 .combo small{display:block;opacity:.8;font-size:13px;font-weight:400}
 .batteries{align-items:end;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:12px}
 .batteries label{display:block}.batteries output{float:right;font-weight:800;font-size:16px}
@@ -135,7 +137,7 @@ h3{font-size:17px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
 .garde{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-top:1px solid var(--trait)}
 .garde>button:first-child{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 0 10px;font-weight:400;border-radius:6px}
 .garde b{font-weight:800}
-@media(hover:hover){.garde>button:first-child:hover b:first-child{color:var(--bleu-t)}}
+@media(hover:hover) and (pointer:fine){.garde>button:first-child:hover b:first-child{color:var(--bleu-t)}}
 
 /* Bornes : l'étiquette de prix est la même dans la liste et sur la carte */
 .etiquette{display:grid;place-items:center;min-width:52px;height:30px;padding:3px 7px 0;border-radius:7px;background:var(--bleu);color:#fff;font-weight:800;font-size:15px;border:2px solid var(--bleu)}
@@ -145,7 +147,7 @@ h3{font-size:17px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
 .borne .detail{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 12px;align-items:start;text-align:left;border:0;background:none;padding:12px 0 10px;font-weight:400;border-radius:6px}
 .borne .detail:active{scale:1}
 .borne .effet{font-weight:600}
-@media(hover:hover){.borne:hover h3{color:var(--bleu-t)}}
+@media(hover:hover) and (pointer:fine){.borne:hover h3{color:var(--bleu-t)}}
 .segments{display:grid;grid-auto-flow:column;grid-auto-columns:auto;background:var(--creux);border-radius:12px;padding:3px;margin:14px 0 10px}
 .segments label{position:relative;display:grid;place-items:center;min-height:42px;padding:3px 8px 0;border-radius:9px;color:var(--encre);font-weight:600;cursor:pointer;white-space:nowrap;transition:background-color .15s}
 .segments input:not([type=checkbox],[type=range]){position:absolute;inset:0;opacity:0;min-height:0;width:100%;height:100%;margin:0;cursor:pointer}
@@ -169,9 +171,10 @@ summary svg{transition:rotate .2s var(--sort)}details[open] summary svg{rotate:9
 .reseau label:has(input:not(:checked)){color:var(--gris)}
 
 /* Fiches : feuille en bas sur téléphone, carte flottante sur ordinateur */
-dialog{border:0;border-radius:16px;padding:20px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);background:var(--plan);color:var(--encre);box-shadow:0 12px 40px #0006;opacity:0;translate:0 16px;transition:opacity .2s,translate .3s var(--sort),overlay .3s allow-discrete,display .3s allow-discrete}
+dialog{overscroll-behavior:contain;border:0;border-radius:16px;padding:20px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);background:var(--plan);color:var(--encre);box-shadow:0 12px 40px #0006;opacity:0;translate:0 16px;transition:opacity .2s,translate .3s var(--sort),overlay .3s allow-discrete,display .3s allow-discrete}
 dialog[open]{opacity:1;translate:0}
 @starting-style{dialog[open]{opacity:0;translate:0 24px}}
+html:has(dialog:modal){overflow:hidden}
 dialog::backdrop{background:#0007}
 dialog form{display:grid;gap:14px}
 dialog .fermer{position:absolute;top:10px;right:10px}
@@ -185,7 +188,7 @@ dialog .fermer{position:absolute;top:10px;right:10px}
 #bulle{position:fixed;z-index:1200;left:16px;bottom:16px;width:max-content;max-width:min(428px,calc(100vw - 32px));margin:0;display:flex;align-items:center;gap:6px;background:#1c2127;color:#fff;border:1px solid #ffffff2e;border-radius:12px;padding:8px 8px 8px 16px;min-height:52px;box-shadow:0 6px 24px #0006;opacity:0;translate:0 20px;pointer-events:none;transition:opacity .2s,translate .35s var(--sort)}
 #bulle.la{opacity:1;translate:0;pointer-events:auto}
 #bulle p{padding:3px 8px 0 0;flex:1}
-#bulle button{background:none;border-color:transparent;color:var(--jaune);font-weight:800;flex:none}#bulle button:hover{background:#fff2}
+#bulle button{background:none;border-color:transparent;color:var(--jaune);font-weight:800;flex:none}@media(hover:hover) and (pointer:fine){#bulle button:hover{background:#fff2}}
 
 .leaflet-container{font:14px/1.4 Overpass,sans-serif}
 .repere{display:grid;place-items:center;background:none;border:0}
@@ -193,12 +196,13 @@ dialog .fermer{position:absolute;top:10px;right:10px}
 .repere.hors .point{background:var(--vert)}
 .repere .etiquette{min-width:46px;height:26px;padding:2px 5px 0;font-size:14px;box-shadow:0 0 0 1.5px #fff,0 2px 5px #0005}
 .repere .plaque{box-shadow:0 0 0 3px var(--jaune),0 3px 8px #0007}
-.repere>*{transition:scale .2s var(--sort)}.repere.survol{z-index:2000!important}.repere.survol>*,.repere:hover>*{scale:1.25}
+.repere>*{transition:scale .2s var(--sort)}.repere.survol{z-index:2000!important}.repere.survol>*{scale:1.25}
+@media(hover:hover) and (pointer:fine){.repere:hover>*{scale:1.25}}
 .leaflet-bar a.rec{display:grid;place-items:center}
 .leaflet-bar a.rec svg{width:18px;height:18px}
 .leaflet-touch .leaflet-bar,.leaflet-bar{border:0;box-shadow:0 1px 5px #0005;border-radius:10px;overflow:hidden}
 .leaflet-bar a,.leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:46px;background:var(--plan);color:var(--encre);border-color:var(--trait)}
-@media(hover:hover){.leaflet-bar a:hover{background:var(--creux);color:var(--encre)}}
+@media(hover:hover) and (pointer:fine){.leaflet-bar a:hover{background:var(--creux);color:var(--encre)}}
 .cle{background:var(--plan);color:var(--encre);padding:7px 9px;border-radius:10px;font-size:13px;box-shadow:0 1px 5px #0005;display:flex;gap:6px;align-items:center}
 @media(prefers-color-scheme:dark){.leaflet-tile-pane{filter:brightness(.72) saturate(.8)}}
 
@@ -741,7 +745,7 @@ function dire(t, defaire = null) { // confirmation passagère, avec retour en ar
   $('#bulle p').textContent = t; $('#defaire').hidden = !defaire; $('#bulle').classList.add('la');
   minuteurBulle = setTimeout(taire, defaire ? 9000 : 5000);
 }
-function taire() { if ($('#bulle').matches(':hover,:focus-within')) return minuteurBulle = setTimeout(taire, 2000); $('#bulle').classList.remove('la'); $('#defaire').hidden = true; }
+function taire() { if ($('#bulle').matches(matchMedia('(hover:hover) and (pointer:fine)').matches ? ':hover,:focus-within' : ':focus-within')) return minuteurBulle = setTimeout(taire, 2000); $('#bulle').classList.remove('la'); $('#defaire').hidden = true; }
 $('#defaire').addEventListener('click', () => { const f = retourArriere; $('#defaire').blur(); $('#bulle').classList.remove('la'); $('#defaire').hidden = true; f?.(); });
 const situer = b => { b.payant = !!T.peage && T.peage.zones.some(([a, z]) => b.km > a - 1 && b.km < z + 1); };
 
