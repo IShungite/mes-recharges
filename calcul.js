@@ -28,8 +28,8 @@ const MG4 = { batterie: 61.7, pmax: 154, conso: 23 };
 // Batterie utile (kWh), pointe DC (kW), consommation à 130 km/h (kWh/100 km). Autres que la MG4 2026 : fiches EV Database lues le 29/12/2026,
 // conso « Highway, Mild » multipliée par 23/18,7, rapport entre notre estimation et leur chiffre pour la MG4. Estimation, corrigeable dans les réglages.
 const VOITURES = { 'MG4 64 kWh': [MG4.batterie, MG4.pmax, MG4.conso], 'Citroën ë-C3 44 kWh': [43.8, 97, 23.4], 'Dacia Spring 65': [25, 34, 21.2], 'Fiat 500e 42 kWh': [37.3, 85, 21.3], 'Hyundai Ioniq 5 84 kWh': [80, 263, 23.7], 'Hyundai Kona 65 kWh': [65.4, 105, 22.6], 'Kia EV3 Long Range': [78, 135, 22.9],
-  'Peugeot e-208 50 kWh': [46.3, 101, 21], 'Peugeot e-2008 54 kWh': [50.8, 107, 22.8], 'Renault 5 40 kWh': [40, 80, 20.9], 'Renault 5 52 kWh': [52, 101, 20.9], 'Renault Megane 60 kWh': [60, 129, 20.5], 'Renault Scenic 87 kWh': [87, 150, 24.4], 'Skoda Elroq 85': [77, 165, 22.9],
-  'Tesla Model 3': [60, 175, 16.6], 'Tesla Model Y': [60, 175, 20.8], 'Tesla Model Y Long Range': [75, 250, 20.9], 'Volkswagen ID.3 Pro': [59, 165, 21.4] };
+  'Kia EV6 Long Range': [80, 263, 23.7], 'Peugeot e-208 50 kWh': [46.3, 101, 21], 'Peugeot e-2008 54 kWh': [50.8, 107, 22.8], 'Renault 5 40 kWh': [40, 80, 20.9], 'Renault 5 52 kWh': [52, 101, 20.9], 'Renault Megane 60 kWh': [60, 129, 20.5], 'Renault Scenic 87 kWh': [87, 150, 24.4], 'Skoda Elroq 85': [77, 165, 22.9],
+  'Skoda Enyaq 85': [77, 165, 22.3], 'Tesla Model 3': [60, 175, 16.6], 'Tesla Model Y': [60, 175, 20.8], 'Tesla Model Y Long Range': [75, 250, 20.9], 'Volkswagen ID.3 Pro': [59, 165, 21.4], 'Volkswagen ID.4 Pro': [77, 175, 23.1] };
 // ponytail: forme de courbe supposée, calée sur le seul chiffre publié (10-80 % en 25 min) ; à remplacer par une courbe mesurée
 function puissance(soc, voiture, pBorne) {
   const f = soc < 30 ? 1 : soc < 80 ? 1 - (soc - 30) / 50 * 0.68 : 0.32 - (soc - 80) / 20 * 0.24;
