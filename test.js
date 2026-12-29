@@ -1,0 +1,60 @@
+// node test.js
+const a = require('assert'), { lireTarif, optimiser, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet } = require('./calcul.js');
+const proche = (x, y, t = 1e-6) => a(Math.abs(x - y) <= t, `${x} != ${y}`);
+
+for (const [t, p] of [['0,39€ / kWh', .39], ['HPC 49cts/Kwh', .49], ['59 cts/kWh', .59], ['0.69€ / kwh', .69],
+  ['0,54 € TTC / kWh', .54], ['0,45 € HT / kWh', .54], ['0,399 e/ kwh', .399], ['{"fixedPrice":0,"energyPrice":0.55}', .55],
+  ['entre 08:00 et 20:00 : 0.30€ par kwh de charge, 3.75€ par heure, sinon 0.25€ par kwh', .30]]) proche(lireTarif(t), p);
+for (const t of [null, '', 'TRUE', 'https://apps.total-ev-charge.com', '3€ par heure', 'peuvent varier']) a.strictEqual(lireTarif(t), null);
+
+const v = { batterie: 60, conso: 20, pmax: 150, depart: 80, mini: 10, arrivee: 20, fixe: 4 };
+const t = { km: 320, min: 200 };
+const chere = { id: 'chere', km: 150, detourMin: 1, detourKm: 0, prix: .6, kw: 300 };
+const pasChere = { id: 'pasChere', km: 152, detourMin: 7, detourKm: 0, prix: .3, kw: 300 };
+const ids = p => p.etapes.map(e => e.borne.id).join();
+
+a.strictEqual(ids(optimiser(t, [chere, pasChere], v, 300)), 'chere');     // le temps prime
+a.strictEqual(ids(optimiser(t, [chere, pasChere], v, 5)), 'pasChere');    // le prix prime
+a.strictEqual(ids(optimiser(t, [chere, pasChere], v, 5, ['chere'])).includes('chere'), true); // arrêt imposé respecté
+
+// Bilan énergie : 320 km x 0,2 = 64 kWh ; dispo de 80 % à 20 % = 36 ; reste 28 à acheter
+const p = optimiser(t, [chere], v, 30);
+proche(p.etapes[0].kwh, 28, .31); proche(p.cout, p.etapes[0].kwh * .6); a.strictEqual(p.arrivee, 20);
+proche(p.minutes, 200 + 1 + 4 + p.etapes[0].charge);
+
+// Borne lente : plus long que la rapide
+a(optimiser(t, [{ ...chere, kw: 50 }], v, 30).minutes > p.minutes + 8);
+// Assez de batterie : aucun arrêt
+a.strictEqual(optimiser({ km: 100, min: 60 }, [chere], v, 30).etapes.length, 0);
+// Infaisable, avec le tronçon fautif
+a.strictEqual(optimiser(t, [], v, 30), null);
+a.strictEqual(tronconImpossible(t, [], v).km, 320);
+a.strictEqual(tronconImpossible(t, [chere], v), null);
+
+// Un péage de sortie élevé fait renoncer à la borne la moins chère
+a.strictEqual(ids(optimiser(t, [chere, { ...pasChere, frais: 9 }], v, 5)), 'chere');
+
+// MG4 : 10-80 % en 25 min sur une borne puissante (donnée constructeur)
+let min = 0; for (let s = 10; s < 80; s += .5) min += MG4.batterie * .005 / puissance(s, MG4, 400) * 60;
+proche(min, 25, .5);
+proche(tauxPeage(['E 15', 'A 7']), .113); proche(tauxPeage(['A 40']), .123); proche(tauxPeage(), .123);
+
+// Lien de partage : aller-retour fidèle, contenu douteux refusé ou nettoyé
+const lien = { nom: 'Noël à Orange → été', a: { nom: 'Lyon', lat: 45.7, lon: 4.8 }, b: { nom: 'Nîmes', lat: 43.8, lon: 4.3 }, reglages: { depart: 90, froid: true },
+  arrets: [{ nom: 'E.Leclerc', lat: 44.1, lon: 4.8, id: 'perso@1', reseau: 'E.Leclerc', kw: 150, prix: .25, perso: true }] };
+a.deepStrictEqual(decoderTrajet(encoderTrajet(lien)), lien);
+a(/^[\w-]+$/.test(encoderTrajet(lien)));
+for (const x of ['', '%%%', 'abc', encoderTrajet(null), encoderTrajet({}), encoderTrajet({ ...lien, arrets: 'x' }), encoderTrajet({ ...lien, a: { nom: 'x', lat: '1', lon: 2 } }), encoderTrajet({ ...lien, b: { nom: 'x', lat: 99, lon: 2 } })]) a.strictEqual(decoderTrajet(x), null);
+a.deepStrictEqual(decoderTrajet(encoderTrajet({ ...lien, reglages: { depart: 80, x: '<b>', 'a b': 1 }, autre: 1 })), { ...lien, reglages: { depart: 80 } });
+
+// Force brute : l'optimiseur trouve bien le minimum parmi tous les sous-ensembles d'arrêts
+let g = 7; const alea = () => (g = g * 16807 % 2147483647) / 2147483647;
+for (let n = 0; n < 40; n++) {
+  const B = Array.from({ length: 6 }, (_, i) => ({ id: i, km: 40 + alea() * 420, detourMin: alea() * 10, detourKm: alea() * 6, prix: .25 + alea() * .5, kw: 50 + alea() * 300, frais: alea() < .5 ? 0 : alea() * 3 }));
+  const T = { km: 500, min: 300 }, h = 5 + alea() * 100, score = r => r ? r.cout + r.frais + r.minutes * h / 60 : Infinity;
+  let best = Infinity;
+  for (let m = 0; m < 64; m++) { const S = B.filter((_, i) => m >> i & 1); best = Math.min(best, score(optimiser(T, S, v, h, S.map(b => b.id)))); }
+  const o = score(optimiser(T, B, v, h));
+  a(o === best || Math.abs(o - best) < 1e-6, `${o} vs ${best}`);
+}
+console.log('OK');

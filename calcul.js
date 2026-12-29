@@ -1,0 +1,129 @@
+// Logique pure (aucun accès réseau ni page) : tarifs, charge, optimisation. Testée par test.js.
+
+const PAS = 0.5;              // finesse du niveau de batterie, en %
+const NIV = 100 / PAS;
+
+// --- Tarifs publiés en texte libre -> €/kWh TTC, ou null si illisible ---
+function lireTarif(txt) {
+  if (!txt) return null;
+  const prix = [];
+  const json = /"energyPrice"\s*:\s*([\d.]+)/g;
+  const libre = /(\d+(?:[.,]\d+)?)\s*(€|euros?|eur|e|cts?|centimes?|c€)\s*(ht|ttc)?\s*(?:\/|par|du|le)\s*kwh/gi;
+  let m;
+  while ((m = json.exec(txt))) prix.push(+m[1]);
+  while ((m = libre.exec(txt))) {
+    let p = parseFloat(m[1].replace(',', '.'));
+    if (/^c/i.test(m[2])) p /= 100;
+    if (/ht/i.test(m[3] || '')) p *= 1.2;
+    prix.push(p);
+  }
+  const ok = prix.filter(p => p >= 0.1 && p <= 1.5);
+  return ok.length ? Math.max(...ok) : null; // plusieurs tarifs (heures pleines/creuses) : le plus cher, par prudence
+}
+
+// --- Charge ---
+// MG4 EV restylée 2026, 64 kWh LFP, 190 ch. Utile, pointe DC et WLTP (17,6) : fiches L'argus et ADAC.
+// conso : estimation à 130 km/h (aucune mesure publiée pour cette version, l'ancienne 64 kWh est donnée à 24,0).
+const MG4 = { batterie: 61.7, pmax: 154, conso: 23 };
+// ponytail: forme de courbe supposée, calée sur le seul chiffre publié (10-80 % en 25 min) ; à remplacer par une courbe mesurée
+function puissance(soc, voiture, pBorne) {
+  const f = soc < 30 ? 1 : soc < 80 ? 1 - (soc - 30) / 50 * 0.68 : 0.32 - (soc - 80) / 20 * 0.24;
+  return Math.min(pBorne, voiture.pmax * f);
+}
+const minutesPas = (soc, v, pBorne) => v.batterie * PAS / 100 / puissance(soc, v, pBorne) * 60;
+
+// ponytail: conso constante, sans relief ni météo ; l'utilisateur augmente la conso en hiver
+const pctPour = (km, v) => km * v.conso / v.batterie; // kWh/100km / kWh * 100
+
+// --- Péage (classe 1) : €/km payant, déduit des tarifs officiels Vinci et APRR 2026 ---
+// ponytail: un taux par autoroute, pas la grille gare par gare (Vinci ne la publie pas en données ouvertes)
+const PEAGE_KM = { A6: .108, A7: .113, A8: .136, A9: .145, A10: .118, A11: .133, A61: .108, A62: .107, A71: .118, A89: .139 };
+const PEAGE_AUTRE = .123;
+const tauxPeage = (noms = []) => { for (const n of noms) { const r = PEAGE_KM[n.replace(/\s/g, '')]; if (r) return r; } return PEAGE_AUTRE; };
+
+/* Meilleure façon de faire le trajet en minimisant  €  +  temps x valeur du temps.
+   trajet   {km, min}
+   bornes   [{id, km, detourMin, detourKm, prix, kw, frais}]  (frais = € fixes de l'arrêt, ex. péage de sortie)
+   voiture  {batterie, conso, pmax, depart, mini, arrivee, fixe}  (% ; fixe = minutes perdues par arrêt)
+   verrou   ids des arrêts obligatoires
+   Retour   {etapes, cout, frais, minutes, arrivee} ou null si infaisable. */
+function optimiser(trajet, bornes, voiture, eurHeure, verrou = []) {
+  const v = voiture, val = eurHeure / 60, obligatoire = new Set(verrou);
+  const N = [{ km: 0, detourMin: 0, detourKm: 0 },
+    ...[...bornes].sort((a, b) => a.km - b.km),
+    { km: trajet.km, detourMin: 0, detourKm: 0 }];
+  const fin = N.length - 1;
+  const A = N.map(() => new Float64Array(NIV + 1).fill(Infinity)); // coût en arrivant
+  const D = N.map(() => new Float64Array(NIV + 1).fill(Infinity)); // coût en repartant
+  const venu = N.map(() => new Array(NIV + 1)), charge = N.map(() => new Int16Array(NIV + 1));
+  A[0][Math.floor(v.depart / PAS)] = 0;
+
+  for (let i = 0; i < fin; i++) {
+    for (let s = 0; s <= NIV; s++) {
+      D[i][s] = A[i][s]; charge[i][s] = s;
+      if (i && s) {
+        const c = D[i][s - 1] + v.batterie * PAS / 100 * N[i].prix + minutesPas((s - 1) * PAS, v, N[i].kw) * val;
+        if (c < D[i][s]) { D[i][s] = c; charge[i][s] = charge[i][s - 1]; }
+      }
+    }
+    for (let j = i + 1; j <= fin; j++) {
+      const km = N[j].km - N[i].km + (N[i].detourKm + N[j].detourKm) / 2;
+      const conso = Math.round(pctPour(km, v) / PAS);
+      const seuil = Math.ceil((j === fin ? v.arrivee : v.mini) / PAS);
+      const extra = j === fin ? 0 : (N[j].detourMin + v.fixe) * val + (N[j].frais || 0);
+      for (let s = seuil + conso; s <= NIV; s++) {
+        const c = D[i][s] + extra;
+        if (c < A[j][s - conso]) { A[j][s - conso] = c; venu[j][s - conso] = [i, s]; }
+      }
+      if (obligatoire.has(N[j].id)) break; // on ne saute pas un arrêt obligatoire
+    }
+  }
+
+  let s = -1;
+  for (let k = 0; k <= NIV; k++) if (A[fin][k] < Infinity && (s < 0 || A[fin][k] < A[fin][s])) s = k;
+  if (s < 0) return null;
+  const etapes = [], arrivee = s * PAS;
+  for (let [i, dep] = venu[fin][s]; i > 0;) {
+    const arr = charge[i][dep];
+    let min = 0;
+    for (let k = arr; k < dep; k++) min += minutesPas(k * PAS, v, N[i].kw);
+    const kwh = (dep - arr) * PAS / 100 * v.batterie;
+    etapes.unshift({ borne: N[i], arrivee: arr * PAS, depart: dep * PAS, kwh, cout: kwh * N[i].prix, charge: min });
+    [i, dep] = venu[i][arr];
+  }
+  return {
+    etapes, arrivee,
+    cout: etapes.reduce((t, e) => t + e.cout, 0),
+    frais: etapes.reduce((t, e) => t + (e.borne.frais || 0), 0),
+    minutes: trajet.min + etapes.reduce((t, e) => t + e.charge + e.borne.detourMin + v.fixe, 0),
+  };
+}
+
+// Pourquoi une liste d'arrêts imposée ne passe pas : premier tronçon trop long, même en chargeant à 100 %.
+function tronconImpossible(trajet, bornes, v) {
+  const pts = [{ km: 0, detourKm: 0 }, ...[...bornes].sort((a, b) => a.km - b.km), { km: trajet.km, detourKm: 0 }];
+  for (let i = 0, soc = v.depart; i < pts.length - 1; i++, soc = 100) {
+    const km = pts[i + 1].km - pts[i].km + (pts[i].detourKm + pts[i + 1].detourKm) / 2;
+    const seuil = i === pts.length - 2 ? v.arrivee : v.mini;
+    if (soc - pctPour(km, v) < seuil) return { de: pts[i], a: pts[i + 1], km, possible: Math.max(0, (soc - seuil) * v.batterie / v.conso) };
+  }
+  return null;
+}
+
+// --- Trajet <-> texte pour l'adresse d'un lien ---
+const encoderTrajet = t => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(t)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+// Un lien peut venir de n'importe où : on ne garde que les champs attendus, au bon type. null si illisible.
+function decoderTrajet(txt) {
+  try {
+    const o = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(txt.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+    const num = (x, min, max) => { if (typeof x !== 'number' || !(x >= min && x <= max)) throw 0; return x; };
+    const mot = x => { if (typeof x !== 'string' || !x) throw 0; return x.slice(0, 120); };
+    const lieu = x => ({ nom: mot(x.nom), lat: num(x.lat, -90, 90), lon: num(x.lon, -180, 180) });
+    const reglages = {};
+    for (const [k, v] of Object.entries(o.reglages || {})) if (/^[a-zA-Z]{1,12}$/.test(k) && (typeof v === 'boolean' || Number.isFinite(v))) reglages[k] = v;
+    return { nom: mot(o.nom), a: lieu(o.a), b: lieu(o.b), reglages, arrets: o.arrets.slice(0, 30).map(x => ({
+      ...lieu(x), id: mot(x.id), reseau: mot(x.reseau), kw: num(x.kw, 1, 1000), ...(x.prix == null ? {} : { prix: num(x.prix, 0, 2) }), ...(x.perso === true ? { perso: true } : {}) })) };
+  } catch { return null; }
+}
+
+if (typeof module !== 'undefined') module.exports = { lireTarif, optimiser, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet };
