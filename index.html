@@ -87,7 +87,7 @@ nav{grid-area:nav;display:flex;background:var(--plan);border-bottom:1px solid va
 nav button{flex:1;border:0;border-radius:0;background:none;color:var(--gris);display:flex;gap:7px;justify-content:center;align-items:center;border-bottom:4px solid transparent;padding-inline:4px}
 nav button span{padding-top:3px}
 nav button[aria-current=true]{color:var(--bleu-t);border-bottom-color:var(--bleu-t);font-weight:800}
-nav [data-vue=carte]{display:none}
+nav [data-vue=carte],#poignee{display:none}
 main{grid-area:vues;overflow-y:auto;padding:16px 16px 32px}
 #carte{grid-area:carte;position:relative;z-index:0;background:var(--creux)}
 .vue{display:none}
@@ -123,7 +123,7 @@ main{grid-area:vues;overflow-y:auto;padding:16px 16px 32px}
 
 .panneau{display:inline-block;color:#fff;background:var(--bleu);border-radius:5px;padding:3px 8px 1px;font-size:.8125rem;line-height:1.35;font-weight:600;white-space:nowrap}
 .panneau.hors{background:var(--vert)}
-.arret{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--trait)}
+.arret{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:6px 0}
 .arret.neuf{animation:signaler 1.6s ease-out}
 @keyframes signaler{0%,40%{background:color-mix(in srgb,var(--jaune) 32%,transparent);box-shadow:0 0 0 8px color-mix(in srgb,var(--jaune) 32%,transparent)}}
 .plaque{width:36px;height:36px;border-radius:9px;background:var(--bleu);color:#fff;font-weight:800;font-size:1.0625rem;display:grid;place-items:center;padding-top:3px}
@@ -133,8 +133,17 @@ main{grid-area:vues;overflow-y:auto;padding:16px 16px 32px}
 .arret .rang{margin-top:10px}.arret .rang button{padding-inline:12px}
 .arret .petit{margin-top:4px}
 .bloc{margin-top:28px}
-.sorties{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:16px;border-top:1px solid var(--trait)}
-.sorties .action,.sorties .suite,.sorties .note{grid-column:1/-1}.sorties .action{min-height:50px;font-size:1.0625rem}
+.sorties{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 20px}
+.sorties:not(.long) button{flex-direction:column;gap:3px;padding:9px 4px 6px}
+.sorties.long{grid-template-columns:1fr 1fr}.sorties.long .action,.sorties .suite,.sorties .note{grid-column:1/-1}
+/* Le trajet se lit comme une route, du départ à l'arrivée */
+.deroule{position:relative}
+.deroule::before{content:"";position:absolute;inset:18px auto 18px 13px;width:10px;border-radius:5px;background:linear-gradient(#fff 55%,transparent 0) 50% 0/1.5px 16px repeat-y var(--bitume)}
+.deroule>*{position:relative}
+.terme{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;min-height:36px}
+.terme i{justify-self:center;width:20px;height:20px;border-radius:50%;background:#fff;border:5px solid var(--bleu)}
+.terme .nom{padding-top:3px}.terme b{font-size:1.0625rem;font-weight:800}
+.troncon{margin:0;padding:14px 0 14px 48px}
 .sorties button,.avec{display:flex;gap:8px;align-items:center;justify-content:center}
 .sorties button span,.avec span{padding-top:2px}
 .garde{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-top:1px solid var(--trait)}
@@ -231,6 +240,14 @@ nav [data-vue=carte]{display:flex}
 main{overflow:visible;padding-bottom:100px}
 #carte{position:fixed;inset:0 0 calc(var(--nav) + env(safe-area-inset-bottom));visibility:hidden}
 [data-vue=carte] #carte{visibility:visible;z-index:900}
+/* Trajet : la carte reste en haut, la fiche glisse dessus au défilement */
+.calcule:not(.edite,.charge)[data-vue=trajet]{display:flex;flex-direction:column}
+.calcule:not(.edite,.charge)[data-vue=trajet] #carte{visibility:visible;position:sticky;inset:0 auto auto;order:1;flex:none;height:36svh;min-height:200px}
+.calcule:not(.edite,.charge)[data-vue=trajet] main{order:2;position:relative;z-index:1;flex:1 0 auto;margin-top:-18px;padding-top:0;border-radius:18px 18px 0 0;background:var(--sol);box-shadow:0 -2px 10px #0003}
+.calcule:not(.edite,.charge)[data-vue=trajet] #poignee{display:block;position:relative;width:100%;min-height:44px;margin-top:-10px;padding:0;border:0;background:none}
+#poignee::before{content:"";display:block;width:44px;height:5px;margin:auto;border-radius:3px;background:var(--bord)}
+[data-vue=trajet] .cle,[data-vue=trajet] .leaflet-bar,[data-vue=trajet] #ruban{display:none}
+[data-vue=trajet] .repere .plaque{width:26px;height:26px;border-radius:7px;font-size:.875rem;box-shadow:0 0 0 2px var(--jaune),0 2px 5px #0007}
 .leaflet-top{top:env(safe-area-inset-top)}
 .leaflet-control-zoom{display:none}
 #bulle{left:12px;right:12px;width:auto;max-width:none;bottom:calc(var(--nav) + 12px + env(safe-area-inset-bottom))}
@@ -280,6 +297,7 @@ dialog{margin:auto 0 0;width:100%;max-width:none;border-radius:18px 18px 0 0;pad
   <button type="button" data-vue="trajet"><svg class="i"><use href="#i-trajet"/></svg><span>Trajet</span></button><button type="button" data-vue="bornes"><svg class="i"><use href="#i-bornes"/></svg><span>Bornes</span></button><button type="button" data-vue="carte"><svg class="i"><use href="#i-carte"/></svg><span>Carte</span></button><button type="button" data-vue="reglages"><svg class="i"><use href="#i-reglages"/></svg><span>Réglages</span></button>
 </nav>
 <main tabindex="-1">
+  <button type="button" id="poignee" data-act="agrandir" aria-label="Agrandir la carte"></button>
   <div id="etat" role="alert"></div>
   <div id="attente" hidden><div class="piste"><i></i></div><p id="etape" role="status"></p></div>
   <section class="vue" id="v-trajet" aria-label="Trajet">
@@ -399,13 +417,15 @@ const dist = (a, b) => { // km, suffisant à cette échelle
   return Math.hypot(x, y) * 111.2;
 };
 async function itineraire(a, b) {
-  const r = await json(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`).catch(x => { if (x.statut === 400) return {}; throw x; }); // 400 : pas de route
+  const r = await json(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&annotations=duration`).catch(x => { if (x.statut === 400) return {}; throw x; }); // 400 : pas de route
   if (r.code !== 'Ok') throw new Error('aucun itinéraire trouvé entre ces deux lieux.');
   if (r.routes[0].distance < 500) throw new Error('le départ et l\'arrivée sont au même endroit.');
   const pts = r.routes[0].geometry.coordinates.map(([lon, lat]) => ({ lon, lat, km: 0 }));
   for (let i = 1; i < pts.length; i++) pts[i].km = pts[i - 1].km + dist(pts[i - 1], pts[i]);
   const km = r.routes[0].distance / 1000, k = km / pts.at(-1).km;
   pts.forEach(p => p.km *= k);
+  const durees = r.routes[0].legs[0].annotation?.duration, tout = durees?.reduce((s, d) => s + d, 0); // minutes cumulées, pour la durée entre deux arrêts
+  if (tout && durees.length === pts.length - 1) { let s = 0; pts.forEach((p, i) => { s += i ? durees[i - 1] : 0; p.min = s / tout * r.routes[0].duration / 60; }); }
   return { a, b, km, min: r.routes[0].duration / 60, pts };
 }
 const ODS = 'https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/';
@@ -585,13 +605,15 @@ const etapesMaps = () => liensMaps(T.a, T.b, dansOrdre(mon), matchMedia('(pointe
 function voirVue(v, histoire = true) {
   if (v !== 'bornes' && v !== 'carte' && remplace) { remplace = null; effets.clear(); listePerimee = true; }
   if (document.body.dataset.vue === v) return;
+  if (mobile.matches && document.body.dataset.vue === 'carte') vueCarte = [carte.getCenter(), carte.getZoom()];
   document.body.dataset.vue = v;
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.vue === v));
   if (histoire) history.pushState({ vue: v }, ''); // le bouton retour du téléphone revient à la vue précédente
   if (v === 'bornes' && listePerimee) afficherListe();
-  if (v === 'carte') { carte.invalidateSize(); afficherCarte(); } else { $('main').scrollTop = 0; scrollTo(0, 0); }
+  if (mobile.matches && T && (v === 'carte' || v === 'trajet')) placerCarte(v === 'carte' && vueCarte);
+  if (v !== 'carte') { $('main').scrollTop = 0; scrollTo(0, 0); }
 }
-mobile.addEventListener('change', () => { fermerFiche(); if (!mobile.matches && document.body.dataset.vue === 'carte') voirVue('trajet'); carte.invalidateSize(); cadrer(); afficherCarte(); }); // téléphone tourné : la carte passe à côté du panneau
+mobile.addEventListener('change', () => { fermerFiche(); if (!mobile.matches && document.body.dataset.vue === 'carte') voirVue('trajet'); placerCarte(); }); // téléphone tourné : la carte passe à côté du panneau
 addEventListener('popstate', e => {
   const d = $('dialog[open]'); if (d) { d.close(); return history.pushState({ vue: document.body.dataset.vue }, ''); } // retour ferme d'abord la fiche
   voirVue(e.state?.vue || 'trajet', false);
@@ -671,22 +693,27 @@ function verdict(r, a) {
   if (m < 0) return `Tu gagnes <b class="mieux">${duree(-m)}</b> par rapport à l'autoroute${e < -.5 ? `, pour ${eur(-e)} de plus` : ', au même prix'}.`;
   return e < -.5 || m ? `Rester sur l'autoroute serait ${e < -.5 ? `moins cher de <b>${eur(-e)}</b>` : ''}${e < -.5 && m ? ' et ' : ''}${m ? `plus rapide de <b>${duree(m)}</b>` : ''}.` : 'Même prix et même durée que par l\'autoroute.';
 }
+const minutesA = km => { const p = T.pts.find(p => p.km >= km) || T.pts.at(-1); return p.min ?? T.min * km / T.km; };
+const troncon = (a, z) => `<p class="troncon petit">${nb(z - a)} km, ${duree(minutesA(z) - minutesA(a))}${T.peage?.zones.some(([d, f]) => Math.min(f, z) - Math.max(d, a) > 1) ? ', péage' : ''}</p>`;
+function sorties() {
+  const L = etapesMaps(), arretsDe = l => l.de > l.a ? 'l\'arrivée' : (l.de === l.a ? `arrêt ${l.a}` : `arrêts ${l.de} ${l.a - l.de > 1 ? 'à' : 'et'} ${l.a}`) + (l === L.at(-1) ? ', puis arrivée' : '');
+  return `<div class="sorties ${L.length > 1 ? 'long' : ''}">${L.map((l, i) => `<button class="${i ? 'suite' : 'action'}" data-act="maps" data-etape="${i}">${icone('gps')}<span>${L.length < 2 ? 'Google Maps' : `${i ? 'Suite' : 'Google Maps'} : ${arretsDe(l)}`}</span></button>`).join('')}${L.length > 1 ? `<p class="note petit">Google Maps limite le nombre d'étapes. Une fois à l'arrêt ${L[0].a}, reviens ici ouvrir la suite.</p>` : ''}<button data-act="enregistrer">${icone('garder')}<span>Enregistrer</span></button><button data-act="partager">${icone('lien')}<span>Partager</span></button></div>`;
+}
 function afficherMonTrajet(r, a) {
   const dessin = cleDe(mon) + T.km, avant = dernierDessin; dernierDessin = r ? dessin : '';
   let h = '';
-  if (r) h = `<p class="verdict" tabindex="-1">${r.etapes.length ? insecable(verdict(r, a)) : `Ta batterie suffit : tu arrives avec <b>${nb(r.arrivee)} %</b> sans recharger.`}</p><p class="petit">${r.etapes.length ? `Recharge ${eur(r.cout)}, p` : 'P'}éage ${T.peage ? `environ ${eur(T.peage.eur + r.frais)}` : 'non compris (service indisponible)'}</p>${ruban(r, avant !== dessin)}`;
+  if (r) h = `<p class="verdict" tabindex="-1">${r.etapes.length ? insecable(verdict(r, a)) : `Ta batterie suffit : tu arrives avec <b>${nb(r.arrivee)} %</b> sans recharger.`}</p><p class="petit">${r.etapes.length ? `Recharge ${eur(r.cout)}, p` : 'P'}éage ${T.peage ? `environ ${eur(T.peage.eur + r.frais)}` : 'non compris (service indisponible)'}</p>${ruban(r, avant !== dessin)}`, h += sorties();
   else {
     const t = tronconImpossible(T, mon.map(parId), V), rien = !plans[0].ids; // rien : même en laissant l'outil choisir, aucun trajet ne passe
     h = `<h2 tabindex="-1" style="margin-top:18px">${rien ? 'Aucun trajet possible' : 'Il manque une borne'}</h2><p style="margin:8px 0 14px">${t ? `De ${esc(t.de.titre || T.a.nom)} à ${esc(t.a.titre || T.b.nom)}, il y a ${nb(t.km)} km et ta batterie permet d'en faire ${nb(t.possible)}.` : 'Aucune combinaison de bornes ne permet de finir ce trajet avec ces réglages.'}${rien ? ' Augmente le détour maximum, la batterie au départ, ou réactive des réseaux.' : ''}</p><button class="action" data-act="${rien ? 'regler' : 'completer'}" style="margin-bottom:16px;width:100%">${rien ? 'Ouvrir les réglages' : 'Compléter le trajet'}</button>`;
   }
   const etapes = r ? r.etapes : dansOrdre(mon).map(borne => ({ borne }));
-  h += etapes.map((e, i) => { const b = e.borne; return `<article class="arret ${avant && avant !== dessin && !avant.includes(b.id) ? 'neuf' : ''}" data-borne="${esc(b.id)}"><div class="plaque ${b.autoroute ? '' : 'hors'}">${i + 1}</div><div>
+  const ici = [0, ...etapes.map(e => e.borne.km), T.km], bout = (nom, pc) => `<div class="terme"><i></i><div class="bout"><h2 class="nom">${esc(nom)}</h2>${pc == null ? '' : `<b class="nb">${nb(pc)} %</b>`}</div></div>`;
+  h += `<div class="deroule">${bout(T.a.nom, V.depart)}${troncon(ici[0], ici[1])}` + etapes.map((e, i) => { const b = e.borne; return `<article class="arret ${avant && avant !== dessin && !avant.includes(b.id) ? 'neuf' : ''}" data-borne="${esc(b.id)}"><div class="plaque ${b.autoroute ? '' : 'hors'}">${i + 1}</div><div>
     <div class="bout"><h2 class="nom">${esc(b.titre)}</h2>${e.kwh ? `<b class="nb">${eur(e.cout)}</b>` : ''}</div>
-    ${e.kwh ? `<div>${nb(e.arrivee)} → ${nb(e.depart)} % en ${duree(e.charge)}</div>` : e.kwh === 0 ? '<div>Pas besoin de recharger ici, tu peux retirer cet arrêt.</div>' : ''}
-    <div class="petit">${panneau(b)} ${detour(b)}, <span class="nb">${prix2(b)} €/kWh</span>${devine(b) ? ' <b class="alerte">estimé</b>' : ''}</div>
-    <div class="rang"><button data-act="remplacer" data-id="${esc(b.id)}">Remplacer</button><button data-act="retirer" data-id="${esc(b.id)}">Retirer</button><button class="lien" data-act="fiche" data-id="${esc(b.id)}" aria-label="Détails et prix, ${esc(b.titre)}">Détails</button></div></div></article>`; }).join('');
-  const liens = r ? etapesMaps() : [], arretsDe = l => l.de > l.a ? 'l\'arrivée' : (l.de === l.a ? `arrêt ${l.a}` : `arrêts ${l.de} ${l.a - l.de > 1 ? 'à' : 'et'} ${l.a}`) + (l === liens.at(-1) ? ', puis arrivée' : '');
-  if (r) h += `<div class="sorties">${liens.map((l, i) => `<button class="${i ? 'suite' : 'action'}" data-act="maps" data-etape="${i}">${icone('gps')}<span>${liens.length < 2 ? 'Ouvrir dans Google Maps' : `${i ? 'Suite' : 'Google Maps'} : ${arretsDe(l)}`}</span></button>`).join('')}${liens.length > 1 ? `<p class="note petit">Google Maps limite le nombre d'étapes. Une fois à l'arrêt ${liens[0].a}, reviens ici ouvrir la suite.</p>` : ''}<button data-act="enregistrer">${icone('garder')}<span>Enregistrer</span></button><button data-act="partager">${icone('lien')}<span>Partager</span></button></div>`;
+    ${e.kwh ? `<div><b>${nb(e.arrivee)} → ${nb(e.depart)} %</b> en ${duree(e.charge)}</div>` : e.kwh === 0 ? '<div>Pas besoin de recharger ici, tu peux retirer cet arrêt.</div>' : ''}
+    <div class="petit">${panneau(b)} ${detour(b)}, <span class="nb">${b.kwIncertain ? '' : `${nb(b.kw)} kW</span>, <span class="nb">`}${prix2(b)} €/kWh</span>${devine(b) ? ' <b class="alerte">estimé</b>' : ''}</div>
+    <div class="rang"><button data-act="remplacer" data-id="${esc(b.id)}">Remplacer</button><button data-act="retirer" data-id="${esc(b.id)}">Retirer</button><button class="lien" data-act="fiche" data-id="${esc(b.id)}" aria-label="Détails et prix, ${esc(b.titre)}">Détails</button></div></div></article>${troncon(ici[i + 1], ici[i + 2])}`; }).join('') + `${bout(T.b.nom, r?.arrivee)}</div>`;
   h += `<div class="rang" style="margin-top:6px">${courante >= 0 ? `<button class="lien" data-act="oublier">Supprimer « ${esc(versions[courante].nom)} »</button>` : ''}${ecartees.size ? `<button class="lien" data-act="reintegrer">Reproposer ${ecartees.size > 1 ? `les ${ecartees.size} bornes retirées` : 'la borne retirée'}</button>` : ''}</div>`;
   $('#monTrajet').innerHTML = h;
 }
@@ -746,15 +773,18 @@ const boite = (position, html, classe) => { const c = L.control({ position }); c
 boite(mobile.matches ? 'topleft' : 'bottomleft', `<span class="panneau">Autoroute</span><span class="panneau hors">Hors autoroute</span><span>€/kWh</span>`, 'cle');
 L.control.zoom({ position: 'topright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(carte);
 boite('topright', `<a href="#" class="rec" role="button" data-act="cadrer" title="Voir tout le trajet" aria-label="Voir tout le trajet">${icone('cadrer')}</a>`, 'leaflet-bar');
-const cadrer = () => { if (ligne) carte.fitBounds(ligne.getBounds(), { padding: [44, 44], animate: false }); };
+const apercu = () => mobile.matches && document.body.dataset.vue === 'trajet'; // téléphone : la carte dépasse au-dessus de la fiche, avec les seuls arrêts
+const cadrer = () => { if (ligne) carte.fitBounds(ligne.getBounds(), apercu() ? { paddingTopLeft: [28, 28], paddingBottomRight: [28, 46], animate: false } : { padding: [44, 44], animate: false }); };
+let vueCarte = null; // endroit regardé dans l'onglet Carte, retrouvé en y revenant
+const placerCarte = vue => { carte.options.zoomSnap = apercu() ? .25 : 1; carte.invalidateSize({ pan: false }); vue ? carte.setView(...vue, { animate: false }) : cadrer(); afficherCarte(); };
 
 function afficherCarte() {
-  if (!T || (mobile.matches && document.body.dataset.vue !== 'carte')) return; // cachée : dessinée à l'ouverture
+  if (!T || (mobile.matches && !['carte', 'trajet'].includes(document.body.dataset.vue))) return; // cachée : dessinée à l'ouverture
   cBornes.clearLayers(); marques = {};
   const ordre = dansOrdre(mon), poses = [], z = carte.getZoom();
   const place = b => { const p = carte.project([b.lat, b.lon], z); if (poses.some(q => Math.abs(p.x - q.x) < 52 && Math.abs(p.y - q.y) < 32)) return false; poses.push(p); return true; };
   // Les prix s'affichent tant qu'ils ne se chevauchent pas, les meilleures bornes d'abord ; les autres restent des points
-  for (const b of [...ordre, ...B.filter(b => !mon.includes(b.id) && visible(b)).sort((x, y) => x.inutile - y.inutile || (x.score === y.score ? 0 : x.score - y.score))]) {
+  for (const b of [...ordre, ...(apercu() ? [] : B).filter(b => !mon.includes(b.id) && visible(b)).sort((x, y) => x.inutile - y.inutile || (x.score === y.score ? 0 : x.score - y.score))]) {
     const i = ordre.indexOf(b), hors = b.autoroute ? '' : 'hors', gros = i >= 0 ? place(b) || true : !b.inutile && place(b);
     const html = i >= 0 ? `<div class="plaque ${hors}">${i + 1}</div>` : gros ? etiquette(b) : '<div class="point"></div>';
     marques[b.id] = L.marker([b.lat, b.lon], { icon: L.divIcon({ className: `repere ${hors}`, html, iconSize: i >= 0 ? [44, 44] : gros ? [50, 34] : [26, 26] }), zIndexOffset: i >= 0 ? 2000 : gros ? 1000 : 0, title: `${b.titre}, ${b.autoroute ? 'autoroute' : 'hors autoroute'}`, keyboard: false }).addTo(cBornes).on('click', () => fiche(b.id));
@@ -872,6 +902,7 @@ const actions = {
   cadrer: () => { cadrer(); return false; },
   voir: d => { const b = parId(d.id); fermerFiche(); if (mobile.matches) voirVue('carte'); carte.setView([b.lat, b.lon], 14, { animate: false }); eclairer(d.id); return false; },
   supprimer: d => { const i = mesBornes.findIndex(b => b.id === d.id), nom = parId(d.id).titre, avant = instantane(), liste = [...mesBornes], toutes = B; fermerFiche(); if (i >= 0) mesBornes.splice(i, 1); garder('mesBornes', mesBornes); B = B.filter(b => b.id !== d.id); retenir(); mon = mon.filter(i => i !== d.id); voulues = voulues.filter(i => i !== d.id); versions = versions.filter(v => !v.ids.includes(d.id)); courante = -1; recalculer(); dire(`${nom} est supprimée.`, () => { mesBornes.splice(0, Infinity, ...liste); garder('mesBornes', mesBornes); B = toutes; retenir(); avant(); }); },
+  agrandir: () => { voirVue('carte'); return false; },
   regler: () => { voirVue('reglages'); return false; },
   enregistrer: () => { $('#nommer [name=nom]').value = resumer().nom; $('#nommer').returnValue = ''; $('#nommer').showModal(); $('#nommer [name=nom]').select(); return false; },
   ouvrir: d => { ouvrir(trajets[d.i]); return false; },
@@ -921,7 +952,7 @@ function remettreLieux(t) { const f = $('#form').elements; [f.de.value, f.vers.v
 $('#modifier').addEventListener('click', () => { tour++; finAttente(); document.body.classList.toggle('edite', !!T); voirVue('trajet'); if (matchMedia('(pointer:fine)').matches) $('#de').focus(); });
 $('#fermer').addEventListener('click', () => { // rien n'a changé : lieux et batterie du trajet affiché, même après une recherche ratée
   const f = $('#form').elements; remettreLieux(T); f.depart.value = vu.depart; f.arrivee.value = vu.arrivee; f.froid.checked = vu.froid; montrerCurseurs(); if ($('#form').checkValidity()) lireForm();
-  document.body.classList.remove('edite'); message(''); titrer(); $('#modifier').focus();
+  document.body.classList.remove('edite'); placerCarte(); message(''); titrer(); $('#modifier').focus();
 });
 $('#inverser').addEventListener('click', () => { const a = $('#de'), b = $('#vers'); [a.value, b.value, a.lieu, b.lieu] = [b.value, a.value, b.lieu, a.lieu]; });
 for (const champ of [$('#de'), $('#vers')]) {
@@ -973,7 +1004,7 @@ async function calculer(garde) {
   const moi = ++tour, perime = () => { if (moi !== tour) throw 'perime'; };
   $('#de').removeAttribute('aria-invalid'); $('#vers').removeAttribute('aria-invalid'); lireForm(); message(''); cacher(); fermerFiche(); voirVue('trajet'); // cacher : un « Annuler » de l'ancien trajet n'a plus de sens
   const cle = JSON.stringify([V.de, V.vers, V.kwMin]);
-  if (!garde && T?.cle === cle && [['#de', T.a], ['#vers', T.b]].every(([c, l]) => !$(c).lieu || $(c).lieu === l)) { document.body.classList.remove('edite'); recalculer(); afficher(); return dire(`Trajet recalculé.${bilanActuel()}`); } // seule la batterie a changé
+  if (!garde && T?.cle === cle && [['#de', T.a], ['#vers', T.b]].every(([c, l]) => !$(c).lieu || $(c).lieu === l)) { document.body.classList.remove('edite'); placerCarte(); recalculer(); afficher(); return dire(`Trajet recalculé.${bilanActuel()}`); } // seule la batterie a changé
   $('#titre').textContent = garde?.nom || `${V.de} → ${V.vers}`; $('#go').disabled = true;
   try {
     etape('Recherche de l\'itinéraire', .04);
@@ -1007,14 +1038,15 @@ async function calculer(garde) {
 function montrerTrajet() {
   cTrace.clearLayers(); const pts = T.pts.map(p => [p.lat, p.lon]);
   L.polyline(pts, { color: '#fff', weight: 9, opacity: .9, interactive: false }).addTo(cTrace); ligne = L.polyline(pts, { color: '#0b4aa2', weight: 5, interactive: false }).addTo(cTrace);
-  document.body.classList.add('calcule'); document.body.classList.remove('edite'); carte.invalidateSize(); cadrer(); afficherTrajets(); afficher();
+  for (const p of [pts[0], pts.at(-1)]) L.circleMarker(p, { radius: 7, color: '#0b4aa2', weight: 4, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(cTrace);
+  vueCarte = null; document.body.classList.add('calcule'); document.body.classList.remove('edite'); placerCarte(); afficherTrajets(); afficher();
 }
 // Le dernier trajet reste sur l'appareil : rouvrir la page le réaffiche sans réseau ni attente
-const retenir = () => { if (!garder('dernier', { le: Date.now(), T: { ...T, pts: T.pts.map(p => [+p.lat.toFixed(5), +p.lon.toFixed(5), +p.km.toFixed(2)]) }, B })) try { localStorage.removeItem('recharge.dernier'); } catch {} };
+const retenir = () => { if (!garder('dernier', { le: Date.now(), T: { ...T, pts: T.pts.map(p => [+p.lat.toFixed(5), +p.lon.toFixed(5), +p.km.toFixed(2), ...(p.min == null ? [] : [+p.min.toFixed(1)])]) }, B })) try { localStorage.removeItem('recharge.dernier'); } catch {} };
 function reprendre() {
   const d = lire('dernier', null), c = lire('choix', null); if (!d || !c || Date.now() - d.le > 14 * 864e5) return;
   try {
-    remettreLieux(d.T); if (!$('#form').checkValidity()) return; lireForm(); T = { ...d.T, pts: d.T.pts.map(([lat, lon, km]) => ({ lat, lon, km })) }; B = d.B;
+    remettreLieux(d.T); if (!$('#form').checkValidity()) return; lireForm(); T = { ...d.T, pts: d.T.pts.map(([lat, lon, km, min]) => ({ lat, lon, km, min })) }; B = d.B;
     ({ mon, voulues, planChoisi, versions, courante, nomOuvert } = c); ecartees = new Set(c.ecartees);
     if (![...mon, ...voulues, ...versions.flatMap(v => v.ids)].every(parId)) throw 0;
     recalculer(); titrer(); $('#de').lieu = T.a; $('#vers').lieu = T.b; montrerTrajet();
