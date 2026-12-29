@@ -532,10 +532,13 @@ function lireForm() {
 }
 const visible = b => !ecartees.has(b.id) && !reseauxExclus.has(b.reseau) && b.detourMin <= V.detourMax;
 const candidates = () => B.filter(b => voulues.includes(b.id) || (visible(b) && !b.kwIncertain));
-const evaluer = ids => optimiser(T, ids.map(parId), V, V.valeur, ids); // exactement ces arrêts
+// Durée minimale de charge du trajet affiché : ton réglage, ou moins pour « Charge plus courte » et les versions qui en partent
+const arretMin = () => Math.min(V.arretMin, (courante >= 0 ? versions[courante] : plans.find(p => p.noms.includes(planChoisi)))?.min ?? V.arretMin);
+const avecMin = (min = arretMin()) => ({ ...V, arretMin: min });
+const evaluer = (ids, min) => optimiser(T, ids.map(parId), avecMin(min), V.valeur, ids); // exactement ces arrêts
 const idsDe = r => r.etapes.map(e => e.borne.id);
 const total = r => r.cout + r.frais + (T.peage?.eur || 0);
-const AUTO = 'Autoroute';
+const AUTO = 'Autoroute', COURT = 'Charge plus courte';
 
 function calculerPlans() {
   B.forEach(b => { [b.prix, b.source] = prixDe(b); b.frais = !b.autoroute && b.payant ? V.sortie : 0; });
@@ -545,15 +548,19 @@ function calculerPlans() {
     const cle = cleDe(idsDe(r)), meme = plans.find(p => p.cle === cle); // deux objectifs, même trajet : une seule colonne
     meme ? meme.noms.push(nom) : plans.push({ noms: [nom], cle, ids: idsDe(r) });
   }
+  // Recharger moins que le minimum voulu est proposé à part, si on y gagne vraiment sans ajouter d'arrêt. Jamais moins de 10 min.
+  const base = plans[0].ids?.length && evaluer(plans[0].ids, V.arretMin), prix = r => r.cout + r.frais + r.minutes * V.valeur / 60; let mieux = base && prix(base) - 1, court = null;
+  if (base) for (let min = 10; min < V.arretMin; min += 5) { const r = optimiser(T, P, avecMin(min), V.valeur); if (r.etapes.length <= base.etapes.length && prix(r) < mieux) { mieux = prix(r); court = { noms: [COURT], ids: idsDe(r), cle: `${cleDe(idsDe(r))}|${min}`, min }; } }
+  if (court) plans.splice(1, 0, court);
 }
-const ref = () => { const p = plans.find(p => p.noms.includes(AUTO)); return p.ids && evaluer(p.ids); };
+const ref = () => { const p = plans.find(p => p.noms.includes(AUTO)); return p.ids && evaluer(p.ids, V.arretMin); };
 // Affiche ces arrêts. Une modification part dans sa propre version, à côté des trajets calculés.
-function changer(ids, imposes = voulues) {
+function changer(ids, imposes = voulues, min = arretMin()) {
   mon = ids; voulues = imposes; remplace = null;
-  const p = plans.find(p => p.cle === cleDe(ids));
+  const p = plans.find(p => p.ids && cleDe(p.ids) === cleDe(ids) && (p.min ?? V.arretMin) === min), propre = { ids, voulues, min: min < V.arretMin ? min : undefined };
   if (p) { if (courante >= 0) versions.splice(courante, 1); courante = -1; planChoisi = p.noms[0]; }
-  else if (courante >= 0) Object.assign(versions[courante], { ids, voulues });
-  else { const n = Math.max(0, ...versions.map(v => +v.nom.match(/\d+$/)?.[0] || 1)) + 1; courante = versions.push({ nom: n > 1 ? `Mon choix ${n}` : 'Mon choix', ids, voulues }) - 1; }
+  else if (courante >= 0) Object.assign(versions[courante], propre);
+  else { const n = Math.max(0, ...versions.map(v => +v.nom.match(/\d+$/)?.[0] || 1)) + 1; courante = versions.push({ nom: n > 1 ? `Mon choix ${n}` : 'Mon choix', ...propre }) - 1; }
 }
 // Après un changement de prix ou de réglage : un plan calculé suit, une version perso garde ses arrêts
 function recalculer() {
@@ -561,13 +568,13 @@ function recalculer() {
   if (courante < 0) { const p = plans.find(p => p.noms.includes(planChoisi) && p.ids) || plans.find(p => p.ids); mon = p?.ids || []; if (p) planChoisi = p.noms[0]; }
 }
 function classer() { // effet de chaque borne sur le trajet complet
-  const P = candidates(); rangs = coutsVia(T, P, V, V.valeur, voulues); effets.clear();
+  const P = candidates(); rangs = coutsVia(T, P, avecMin(), V.valeur, voulues); effets.clear();
   B.forEach(b => { const x = rangs.get(b.id); b.score = x?.cout ?? Infinity; b.inutile = x?.utile === false; });
 }
 function effet(id) { // meilleur trajet passant par cette borne ; ses autres arrêts sont forcément mieux classés qu'elle
   if (!effets.has(id)) {
     const b = parId(id), P = candidates().filter(c => c.score <= b.score + 1e-6 || voulues.includes(c.id)); if (!P.includes(b)) P.push(b);
-    effets.set(id, remplace ? evaluer(mon.map(i => i === remplace ? id : i)) : optimiser(T, P, V, V.valeur, [...voulues, id]));
+    effets.set(id, remplace ? evaluer(mon.map(i => i === remplace ? id : i)) : optimiser(T, P, avecMin(), V.valeur, [...voulues, id]));
   }
   return effets.get(id);
 }
@@ -617,9 +624,9 @@ function comparer(x, r) { // « 0,55 € de plus, 1 min de moins »
 }
 
 function afficherPlans() {
-  const L = [...plans.map(p => ({ nom: p.noms.join(', ').replace(/, (.)/g, (_, c) => ', ' + c.toLowerCase()), ids: p.ids, ici: courante < 0 && p.noms.includes(planChoisi) })), ...versions.map((v, i) => ({ nom: v.nom, ids: v.ids, i, ici: i === courante }))];
+  const L = [...plans.map(p => ({ nom: p.noms.join(', ').replace(/, (.)/g, (_, c) => ', ' + c.toLowerCase()), ids: p.ids, min: p.min, ici: courante < 0 && p.noms.includes(planChoisi) })), ...versions.map((v, i) => ({ nom: v.nom, ids: v.ids, min: v.min, i, ici: i === courante }))];
   $('#plans').lignes = L;
-  $('#plans').innerHTML = L.map((l, k) => { const r = l.ids && evaluer(l.ids);
+  $('#plans').innerHTML = L.map((l, k) => { const r = l.ids && evaluer(l.ids, l.min ?? V.arretMin);
     return `<button class="plan" data-act="prendre" data-k="${k}" aria-pressed="${l.ici}" ${l.ids ? '' : 'disabled'}><span>${esc(l.nom)}</span><span style="margin:0;color:inherit;font-weight:400;font-size:.9375rem">${r ? `<b class="nb" style="display:block">${eur(total(r))}</b>${duree(r.minutes)}` : 'Impossible'}</span></button>`; }).join('');
   const ici = $('#plans [aria-pressed=true]'), z = $('#plans');
   if (ici && (ici.offsetLeft < z.scrollLeft || ici.offsetLeft + ici.offsetWidth > z.scrollLeft + z.clientWidth)) z.scrollLeft = ici.offsetLeft - z.offsetLeft - 16;
@@ -649,9 +656,13 @@ function ruban(r, anime) {
 
 function verdict(r, a) {
   if (!a) return 'Impossible sans quitter l\'autoroute : aucune combinaison de bornes ne suffit.';
+  if (courante < 0 && planChoisi === COURT) {
+    const c = evaluer(plans[0].ids, V.arretMin), brefs = r.etapes.filter(e => e.charge < V.arretMin).map(e => duree(e.charge));
+    return `${brefs.length > 1 ? 'Des recharges' : 'Une recharge'} de <b>${brefs.join(' et ')}</b> ${brefs.length > 1 ? 'suffisent' : 'suffit'}, sous ton minimum de ${V.arretMin} min. ${comparer(r, c)} que le trajet conseillé. Tu arrives avec <b>${nb(r.arrivee)} %</b>${Math.round(c.arrivee) === Math.round(r.arrivee) ? '' : ` au lieu de ${nb(c.arrivee)} %`}.`;
+  }
   const e = total(a) - total(r), m = Math.round(r.minutes) - Math.round(a.minutes);
   if (plans.find(p => p.noms.includes(AUTO))?.cle === cleDe(mon)) {
-    const p = [plans[0], plans.find(p => p.noms.includes('Moins cher'))].find(p => p.ids && !p.noms.includes(AUTO)), c = p && evaluer(p.ids), gain = c ? total(r) - total(c) : 0, dm = c ? Math.round(c.minutes) - Math.round(r.minutes) : 0;
+    const p = [plans[0], plans.find(p => p.noms.includes('Moins cher'))].find(p => p.ids && !p.noms.includes(AUTO)), c = p && evaluer(p.ids, V.arretMin), gain = c ? total(r) - total(c) : 0, dm = c ? Math.round(c.minutes) - Math.round(r.minutes) : 0;
     return gain > .5 ? `Tu restes sur l'autoroute. En sortir te ferait gagner <b>${eur(gain)}</b>${dm > 0 ? ` pour ${duree(dm)} de plus${gain / dm * 60 < V.valeur ? ', trop peu selon tes préférences' : ''}` : ''}.` : 'Tu restes sur l\'autoroute, et c\'est le bon choix : en sortir ne rapporte rien.';
   }
   if (mon.every(i => parId(i).autoroute)) return `Tu restes sur l'autoroute, avec tes propres arrêts. ${comparer(r, a)} que le trajet « Autoroute » calculé.`;
@@ -790,7 +801,7 @@ const situer = b => { b.payant = !!T.peage && T.peage.zones.some(([a, z]) => b.k
 const DU_TRAJET = ['depart', 'arrivee', 'froid'];
 function resumer(tous) {
   const f = lire('form2', {}), garde = tous ? Object.keys(f).filter(k => !['de', 'vers'].includes(k)) : DU_TRAJET, lieu = ({ nom, lat, lon }) => ({ nom, lat, lon });
-  return { nom: nomOuvert || `${T.a.nom} → ${T.b.nom}`, a: lieu(T.a), b: lieu(T.b), reglages: Object.fromEntries(garde.map(k => [k, f[k]])),
+  return { nom: nomOuvert || `${T.a.nom} → ${T.b.nom}`, a: lieu(T.a), b: lieu(T.b), reglages: { ...Object.fromEntries(garde.map(k => [k, f[k]])), ...(arretMin() < V.arretMin ? { chargeMin: arretMin() } : {}) },
     arrets: dansOrdre(mon).map(b => ({ nom: b.titre.slice(0, 120), lat: b.lat, lon: b.lon, id: b.id, reseau: b.reseau, kw: b.kw, ...(b.source.startsWith('ton prix') || b.prixLien != null ? { prix: b.prix } : {}), ...(b.perso ? { perso: true } : {}) })) };
 }
 async function ouvrir(t, neuf) {
@@ -835,16 +846,16 @@ const actions = {
   },
   retirer: d => {
     const b = parId(d.id), dedans = mon.includes(d.id), reste = voulues.filter(i => i !== d.id); fermerFiche();
-    ecartees.add(d.id); const v0 = voulues; voulues = reste; calculerPlans();
+    ecartees.add(d.id); const v0 = voulues, min = arretMin(); voulues = reste; calculerPlans();
     if (!dedans) return `${b.titre} n'est plus proposée.`;
-    B.forEach(c => c.score = 0); const r = optimiser(T, candidates(), V, V.valeur, reste);
+    B.forEach(c => c.score = 0); const r = optimiser(T, candidates(), avecMin(min), V.valeur, reste);
     if (!r) { ecartees.delete(d.id); voulues = v0; calculerPlans(); dire(`Impossible sans ${b.titre} : aucune autre borne ne permet de finir. Augmente le détour maximum dans les réglages.`); return; }
-    changer(idsDe(r), reste); return `${b.titre} est retirée.${bilanActuel()}`;
+    changer(idsDe(r), reste, min); return `${b.titre} est retirée.${bilanActuel()}`;
   },
   reintegrer: () => { ecartees.clear(); recalculer(); return 'Toutes les bornes sont de nouveau proposées.'; },
   remplacer: d => { fermerFiche(); listePerimee = false; voirVue('bornes'); remplace = d.id; limite = 20; effets.clear(); afficherListe(); $('main').scrollTop = 0; scrollTo(0, 0); return false; },
   annuler: () => { remplace = null; voirVue('trajet'); },
-  completer: () => { const r = optimiser(T, [...new Set([...candidates(), ...mon.map(parId)])], V, V.valeur, mon); if (!r) { dire('Aucune combinaison ne passe. Augmente le détour maximum ou réactive des réseaux.'); return; } changer(idsDe(r), [...mon]); return `Trajet complété.${bilanActuel()}`; },
+  completer: () => { const r = optimiser(T, [...new Set([...candidates(), ...mon.map(parId)])], avecMin(), V.valeur, mon); if (!r) { dire('Aucune combinaison ne passe. Augmente le détour maximum ou réactive des réseaux.'); return; } changer(idsDe(r), [...mon]); return `Trajet complété.${bilanActuel()}`; },
   tarifer: d => {
     const b = parId(d.id), p = nombre($('#fPrix').value); if (!$('#fPrix').value.trim() && !b.perso) return actions.rendre(d); if (p == null) { $('#fPrix').setCustomValidity('Un prix entre 0 et 2 €, par exemple 0,39'); $('#fPrix').reportValidity(); return false; }
     if ($('#fTout').checked) { prixReseau[b.reseau] = p; delete prixBorne[b.id]; } else prixBorne[b.id] = p;
@@ -983,7 +994,7 @@ async function calculer(garde) {
     }).filter(Boolean);
     B = B.filter(b => b.kw >= V.kwMin || retrouves.includes(b.id));
     calculerPlans(); planChoisi = plans[0].noms[0];
-    if (garde) { const ids = [...new Set(retrouves)]; changer(ids, ids); } else mon = plans[0].ids || [];
+    if (garde) { const ids = [...new Set(retrouves)]; changer(ids, ids, Math.min(garde.reglages?.chargeMin ?? V.arretMin, V.arretMin)); } else mon = plans[0].ids || [];
     titrer(); finAttente(); montrerTrajet(); retenir(); $('.verdict,#monTrajet h2').focus({ preventScroll: true }); // le lecteur d'écran lit le résultat
     if (perdus.length) message(`Introuvable dans les données actuelles : ${perdus.join(', ')}. Choisis un autre arrêt.`);
   } catch (x) {
