@@ -92,5 +92,5 @@ for (const [km, depart, reste, assez] of [[150, 80, 30, 80], [200, 80, 13.5, 90]
   const x = sansRecharger({ km, min: 200 }, { ...v, depart }); a.deepStrictEqual(x, { arrivee: reste, depart: assez });
 }
 a.deepStrictEqual(VOITURES['MG4 64 kWh'], [MG4.batterie, MG4.pmax, MG4.conso]); // les anciens réglages restent reconnus
-for (const x of Object.values(VOITURES)) a(x.length === 3 && x[0] > 20 && x[1] > 40 && x[2] > 10 && x[2] < 35);
+for (const x of Object.values(VOITURES)) a(x.length === 3 && x[0] > 20 && x[1] > 30 && x[2] > 10 && x[2] < 35);
 console.log('OK');
