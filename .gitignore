@@ -1,1 +1,4 @@
 .claude/
+.mcp.json
+.impeccable/
+node_modules/

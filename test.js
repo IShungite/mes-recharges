@@ -1,5 +1,5 @@
 // node test.js
-const a = require('assert'), { lireTarif, optimiser, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet } = require('./calcul.js');
+const a = require('assert'), { lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet } = require('./calcul.js');
 const proche = (x, y, t = 1e-6) => a(Math.abs(x - y) <= t, `${x} != ${y}`);
 
 for (const [t, p] of [['0,39€ / kWh', .39], ['HPC 49cts/Kwh', .49], ['59 cts/kWh', .59], ['0.69€ / kwh', .69],
@@ -31,6 +31,9 @@ a.strictEqual(optimiser(t, [], v, 30), null);
 a.strictEqual(tronconImpossible(t, [], v).km, 320);
 a.strictEqual(tronconImpossible(t, [chere], v), null);
 
+// Un arrêt où l'on ne recharge pas n'est jamais conseillé (les arrondis par tronçon le rendaient parfois « rentable »)
+for (const x of optimiser({ km: 400, min: 240 }, [{ ...chere, id: 'inutile', km: 30.6 }, { ...chere, km: 241.2 }], { ...v, depart: 90 }, 30).etapes) a(x.kwh > 0, 'arrêt sans recharge');
+
 // Un péage de sortie élevé fait renoncer à la borne la moins chère
 a.strictEqual(ids(optimiser(t, [chere, { ...pasChere, frais: 9 }], v, 5)), 'chere');
 
@@ -56,5 +59,14 @@ for (let n = 0; n < 40; n++) {
   for (let m = 0; m < 64; m++) { const S = B.filter((_, i) => m >> i & 1); best = Math.min(best, score(optimiser(T, S, v, h, S.map(b => b.id)))); }
   const o = score(optimiser(T, B, v, h));
   a(o === best || Math.abs(o - best) < 1e-6, `${o} vs ${best}`);
+  // Le classement des bornes donne le même coût qu'une optimisation complète par borne, y compris en ne gardant que les mieux classées
+  const pris = n % 2 ? [3] : [], via = coutsVia(T, B, v, h, pris);
+  for (const b of B) {
+    const x = score(optimiser(T, B, v, h, [...pris, b.id])), y = via.get(b.id).cout + T.min * h / 60;
+    a(x === y || Math.abs(x - y) < 1e-6, `via ${b.id} : ${x} vs ${y}`);
+    const z = score(optimiser(T, B.filter(c => pris.includes(c.id) || via.get(c.id).cout <= via.get(b.id).cout + 1e-6), v, h, [...pris, b.id]));
+    a(x === z || Math.abs(x - z) < 1e-6);
+    const e = optimiser(T, B, v, h, [...pris, b.id])?.etapes.find(e => e.borne.id === b.id); if (e) a.strictEqual(via.get(b.id).utile, e.kwh > 0);
+  }
 }
 console.log('OK');

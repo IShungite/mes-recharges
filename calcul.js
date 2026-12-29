@@ -41,6 +41,44 @@ const PEAGE_KM = { A6: .108, A7: .113, A8: .136, A9: .145, A10: .118, A11: .133,
 const PEAGE_AUTRE = .123;
 const tauxPeage = (noms = []) => { for (const n of noms) { const r = PEAGE_KM[n.replace(/\s/g, '')]; if (r) return r; } return PEAGE_AUTRE; };
 
+// Coût minimal (€ + temps) pour arriver à chaque borne avec chaque niveau de batterie
+function aller(trajet, bornes, v, eurHeure, verrou) {
+  const val = eurHeure / 60, obligatoire = new Set(verrou);
+  const N = [{ km: 0, detourMin: 0, detourKm: 0 },
+    ...[...bornes].sort((a, b) => a.km - b.km),
+    { km: trajet.km, detourMin: 0, detourKm: 0 }];
+  const fin = N.length - 1, table = x => N.map(() => new Float64Array(NIV + 1).fill(x));
+  const A = table(Infinity), D = table(Infinity); // en arrivant, en repartant
+  const venu = N.map(() => new Array(NIV + 1)), charge = N.map(() => new Int16Array(NIV + 1));
+  const unPas = (i, s) => v.batterie * PAS / 100 * N[i].prix + minutesPas(s * PAS, v, N[i].kw) * val; // charger de s à s + 1
+  // Arrondis cumulés depuis le départ : couper un trajet en deux ne doit jamais faire gagner de batterie
+  const pos = N.map(n => Math.round(pctPour(n.km, v) / PAS)), ecart = N.map(n => Math.round(pctPour(n.detourKm / 2, v) / PAS));
+  const troncons = (i, f) => { // chaque prochain arrêt possible, sans sauter un arrêt obligatoire
+    for (let j = i + 1; j <= fin; j++) {
+      const conso = pos[j] - pos[i] + ecart[i] + ecart[j];
+      f(j, conso, Math.ceil((j === fin ? v.arrivee : v.mini) / PAS) + conso, j === fin ? 0 : (N[j].detourMin + v.fixe) * val + (N[j].frais || 0));
+      if (obligatoire.has(N[j].id)) break;
+    }
+  };
+  A[0][Math.floor(v.depart / PAS)] = 0;
+  for (let i = 0; i < fin; i++) {
+    for (let s = 0; s <= NIV; s++) {
+      D[i][s] = A[i][s]; charge[i][s] = s;
+      if (i && s) {
+        const c = D[i][s - 1] + unPas(i, s - 1);
+        if (c < D[i][s]) { D[i][s] = c; charge[i][s] = charge[i][s - 1]; }
+      }
+    }
+    troncons(i, (j, conso, bas, extra) => {
+      for (let s = bas; s <= NIV; s++) {
+        const c = D[i][s] + extra;
+        if (c < A[j][s - conso]) { A[j][s - conso] = c; venu[j][s - conso] = [i, s]; }
+      }
+    });
+  }
+  return { N, fin, A, venu, charge, table, unPas, troncons };
+}
+
 /* Meilleure façon de faire le trajet en minimisant  €  +  temps x valeur du temps.
    trajet   {km, min}
    bornes   [{id, km, detourMin, detourKm, prix, kw, frais}]  (frais = € fixes de l'arrêt, ex. péage de sortie)
@@ -48,36 +86,7 @@ const tauxPeage = (noms = []) => { for (const n of noms) { const r = PEAGE_KM[n.
    verrou   ids des arrêts obligatoires
    Retour   {etapes, cout, frais, minutes, arrivee} ou null si infaisable. */
 function optimiser(trajet, bornes, voiture, eurHeure, verrou = []) {
-  const v = voiture, val = eurHeure / 60, obligatoire = new Set(verrou);
-  const N = [{ km: 0, detourMin: 0, detourKm: 0 },
-    ...[...bornes].sort((a, b) => a.km - b.km),
-    { km: trajet.km, detourMin: 0, detourKm: 0 }];
-  const fin = N.length - 1;
-  const A = N.map(() => new Float64Array(NIV + 1).fill(Infinity)); // coût en arrivant
-  const D = N.map(() => new Float64Array(NIV + 1).fill(Infinity)); // coût en repartant
-  const venu = N.map(() => new Array(NIV + 1)), charge = N.map(() => new Int16Array(NIV + 1));
-  A[0][Math.floor(v.depart / PAS)] = 0;
-
-  for (let i = 0; i < fin; i++) {
-    for (let s = 0; s <= NIV; s++) {
-      D[i][s] = A[i][s]; charge[i][s] = s;
-      if (i && s) {
-        const c = D[i][s - 1] + v.batterie * PAS / 100 * N[i].prix + minutesPas((s - 1) * PAS, v, N[i].kw) * val;
-        if (c < D[i][s]) { D[i][s] = c; charge[i][s] = charge[i][s - 1]; }
-      }
-    }
-    for (let j = i + 1; j <= fin; j++) {
-      const km = N[j].km - N[i].km + (N[i].detourKm + N[j].detourKm) / 2;
-      const conso = Math.round(pctPour(km, v) / PAS);
-      const seuil = Math.ceil((j === fin ? v.arrivee : v.mini) / PAS);
-      const extra = j === fin ? 0 : (N[j].detourMin + v.fixe) * val + (N[j].frais || 0);
-      for (let s = seuil + conso; s <= NIV; s++) {
-        const c = D[i][s] + extra;
-        if (c < A[j][s - conso]) { A[j][s - conso] = c; venu[j][s - conso] = [i, s]; }
-      }
-      if (obligatoire.has(N[j].id)) break; // on ne saute pas un arrêt obligatoire
-    }
-  }
+  const v = voiture, { N, fin, A, venu, charge } = aller(trajet, bornes, v, eurHeure, verrou);
 
   let s = -1;
   for (let k = 0; k <= NIV; k++) if (A[fin][k] < Infinity && (s < 0 || A[fin][k] < A[fin][s])) s = k;
@@ -97,6 +106,24 @@ function optimiser(trajet, bornes, voiture, eurHeure, verrou = []) {
     frais: etapes.reduce((t, e) => t + (e.borne.frais || 0), 0),
     minutes: trajet.min + etapes.reduce((t, e) => t + e.charge + e.borne.detourMin + v.fixe, 0),
   };
+}
+
+// Pour chaque borne : meilleur trajet complet qui s'y arrête. Map id -> { cout (€ + temps), utile (on y recharge vraiment) }, cout Infinity si impossible.
+// Une passe aller et une passe retour, au lieu d'une optimisation par borne.
+function coutsVia(trajet, bornes, v, eurHeure, verrou = []) {
+  const { N, fin, A, table, unPas, troncons } = aller(trajet, bornes, v, eurHeure, verrou), G = table(Infinity), via = new Map(); // G : reste à payer en arrivant
+  G[fin].fill(0);
+  for (let i = fin - 1; i > 0; i--) {
+    troncons(i, (j, conso, bas, extra) => { for (let s = bas; s <= NIV; s++) G[i][s] = Math.min(G[i][s], extra + G[j][s - conso]); });
+    let cout = Infinity, utile = false;
+    for (let s = NIV; s >= 0; s--) {
+      const charge = s < NIV ? G[i][s + 1] + unPas(i, s) : Infinity, ici = charge < G[i][s];
+      if (ici) G[i][s] = charge;
+      if (A[i][s] + G[i][s] < cout) { cout = A[i][s] + G[i][s]; utile = ici; }
+    }
+    via.set(N[i].id, { cout, utile });
+  }
+  return via;
 }
 
 // Pourquoi une liste d'arrêts imposée ne passe pas : premier tronçon trop long, même en chargeant à 100 %.
@@ -126,4 +153,4 @@ function decoderTrajet(txt) {
   } catch { return null; }
 }
 
-if (typeof module !== 'undefined') module.exports = { lireTarif, optimiser, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet };
+if (typeof module !== 'undefined') module.exports = { lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet };

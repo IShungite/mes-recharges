@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mes recharges</title>
+<meta name="description" content="Planifier ses recharges en sortant de l'autoroute quand ça vaut le coup.">
 <meta name="theme-color" content="#0b4aa2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone.svg">
@@ -12,176 +13,308 @@
 <style>
 /* Code couleur des panneaux français : bleu = autoroute, vert = on en sort, jaune = action */
 :root{color-scheme:light dark;
---sol:light-dark(#f3f3f0,#14171b);--plan:light-dark(#fff,#1e2329);--encre:light-dark(#1c2127,#f0f1ee);--gris:light-dark(#5a626b,#a9b1b9);--trait:light-dark(#d8d9d4,#363d45);
---bleu:#0b4aa2;--vert:#00703c;--jaune:#ffcf1a;--bleu-t:light-dark(#0b4aa2,#8db8f5);--vert-t:light-dark(#00703c,#6fce9c);--rouge:light-dark(#b3261e,#ff9d92);--batt:light-dark(#cfe6d8,#1f4a35);--bitume:light-dark(#3a4048,#59626c);--nav:64px}
+--sol:light-dark(#f1f3f2,#14171b);--plan:light-dark(#fff,#1e2329);--encre:light-dark(#1c2127,#f0f1ee);--gris:light-dark(#56606a,#a9b1b9);--trait:light-dark(#d3d8d8,#39414a);--creux:light-dark(#e6eaea,#2a3038);
+--bleu:#0b4aa2;--vert:#00703c;--jaune:#ffcf1a;--bleu-t:light-dark(#0b4aa2,#8db8f5);--vert-t:light-dark(#00703c,#6fce9c);--rouge:light-dark(#b3261e,#ff9d92);--batt:light-dark(#bfe0cd,#1f5138);--bitume:light-dark(#3a4048,#59626c);
+--nav:64px;--panneau:clamp(380px,42vw,460px);--sort:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--sol);color:var(--encre);font:16px/1.45 Overpass,system-ui,sans-serif;height:100dvh;display:grid;grid-template:auto auto minmax(0,1fr)/minmax(400px,480px) minmax(0,1fr);grid-template-areas:"tete carte" "nav carte" "vues carte"}
+::selection{background:var(--jaune);color:#1c2127}
+body{margin:0;background:var(--sol);color:var(--encre);font:16px/1.45 Overpass,system-ui,sans-serif;height:100dvh;display:grid;grid-template:auto auto minmax(0,1fr)/var(--panneau) minmax(0,1fr);grid-template-areas:"tete carte" "nav carte" "vues carte";scrollbar-color:var(--trait) transparent;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,p{margin:0}
-h2{font-size:19px;font-weight:800;line-height:1.2}
+h2{font-size:20px;font-weight:800;line-height:1.2;text-wrap:balance}
 input,select,button{font:inherit;color:inherit}
-button{min-height:44px;padding:8px 14px;border:1.5px solid var(--trait);border-radius:8px;background:var(--plan);font-weight:600;cursor:pointer}
-button:hover{border-color:var(--bleu-t)}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Overpass est dessinée haut dans sa ligne : 2px de plus au-dessus la recentrent */
+button{min-height:44px;padding:9px 14px 7px;border:1.5px solid var(--trait);border-radius:10px;background:var(--plan);font-weight:600;line-height:1.25;cursor:pointer;touch-action:manipulation;transition:background-color .15s,border-color .15s,scale .15s var(--sort)}
+button:active{scale:.97}
 button:disabled{opacity:.6;cursor:default}
 button.action{background:var(--jaune);border-color:var(--jaune);color:#1c2127;font-weight:800}
-button.lien{border-color:transparent;background:none;color:var(--bleu-t);padding-inline:6px}
+button.lien{border-color:transparent;background:none;color:var(--bleu-t);padding-inline:8px}
+button.rond{width:44px;padding:0;display:grid;place-items:center;border-color:transparent;background:none}
+@media(hover:hover){button:hover{border-color:var(--bleu-t)}button.action:hover{background:#ffdb52;border-color:#ffdb52}button.lien:hover,button.rond:hover{background:var(--creux);border-color:transparent}}
 :focus-visible{outline:3px solid var(--jaune);outline-offset:2px;box-shadow:0 0 0 2px #1c2127}
-input:not([type=checkbox]),select{width:100%;min-height:44px;padding:8px 11px;border:1.5px solid var(--trait);border-radius:8px;background:var(--plan)}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--bleu);flex:none}
+input:not([type=checkbox],[type=range]),select{width:100%;min-height:44px;padding:9px 12px 7px;border:1.5px solid var(--trait);border-radius:10px;background:var(--plan)}
+input::placeholder{color:var(--gris)}
+input[type=checkbox]{width:24px;height:24px;margin:0;accent-color:var(--bleu);flex:none}
+input[type=range]{--p:50%;--plein:var(--bleu-t);--vide:var(--trait);appearance:none;display:block;width:100%;height:44px;margin:0;background:linear-gradient(90deg,var(--plein) var(--p),var(--vide) var(--p)) center/100% 6px no-repeat;border-radius:22px;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:28px;height:28px;border-radius:50%;background:var(--plein);border:3px solid #fff;box-shadow:0 1px 4px #0006}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--plein);border:3px solid #fff;box-shadow:0 1px 4px #0006}
 label{font-size:14px;color:var(--gris)}
 .petit{font-size:14px;color:var(--gris)}
 .rang{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .bout{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
-.bout .nb{flex:none}
 .nb{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bout .nb{flex:none}
+.mieux{color:var(--vert-t);font-weight:600}
+.alerte{color:var(--rouge);font-weight:600}
 
 header{grid-area:tete;background:var(--bleu);color:#fff;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top))}
 header label{color:#fff}
-header input:not([type=checkbox]){background:#fff;color:#1c2127;border-color:#fff}
+header button.rond:hover{background:#fff2}
 #resume{display:none;justify-content:space-between;align-items:center;gap:10px}
-#resume h1{font-size:22px;font-weight:800;line-height:1.15}
-#resume button{background:none;border-color:#fff;color:#fff}
-.calcule:not(.edite) #resume{display:flex}.calcule:not(.edite) #form{display:none}
-#go{width:100%;margin-top:12px}
-#fermer{display:none;background:none;border-color:#fff;color:#fff;width:100%;margin-top:10px}.calcule.edite #fermer{display:block}
-.edite #monTrajet,.edite #comparaison{display:none}
-.garde{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;margin-top:8px}.garde .plan{margin:0}
-.villes{display:grid;gap:10px;margin-bottom:12px}
-.ici{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-.ici button{background:none;border-color:#fff;color:#fff}
+#question{font-size:26px;font-weight:800;line-height:1.1;margin:6px 0 12px}.calcule #question{display:none}
+#titre{font-size:22px;font-weight:800;line-height:1.15;text-wrap:balance;padding-top:3px}
+#resume button,#fermer{background:none;border-color:#fff9;color:#fff}
+.calcule:not(.edite) #resume,.charge #resume{display:flex}.calcule:not(.edite) #form,.charge #form{display:none}
+#fermer{display:none}.edite #plans,.edite #monTrajet{display:none}.edite #mesTrajets .bloc{margin-top:4px}.calcule.edite #fermer{display:block}
+.fin{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:6px}
+.fin .action{grid-column:-2/-1}.calcule.edite .fin{grid-template-columns:auto minmax(0,1fr)}body:not(.calcule) .fin{grid-template-columns:minmax(0,1fr)}
+.villes{display:grid;grid-template-columns:14px minmax(0,1fr) 44px;gap:8px;align-items:center;background:#fff;color:#1c2127;border-radius:12px;padding:4px 4px 4px 14px;color-scheme:light}
+.villes .fil{align-self:stretch;margin:17px 0 19px;display:grid;justify-items:center;grid-template-rows:12px 1fr 12px}
+.fil::before,.fil::after{content:"";width:12px;height:12px;border:3px solid var(--bleu);border-radius:50%}.fil::after{border-color:var(--vert);background:var(--vert);border-radius:3px}
+.fil i{border-left:2px dotted #8a949e;margin:4px 0}
+.champ{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.champ+.champ{border-top:1px solid #d3d8d8}
+.villes input:not([type=checkbox],[type=range]){border:0;background:none;min-height:50px;padding-inline:4px;font-size:17px;font-weight:600;text-overflow:ellipsis}
+.villes input::placeholder{font-weight:400;color:#56606a}
+.villes button.rond{color:var(--bleu)}.villes button.rond:hover{background:#e6eaea}
+.villes input:focus-visible{outline-offset:-3px;box-shadow:none;outline-color:var(--bleu);border-radius:8px}
 .combo{position:relative}
-.combo ul{position:absolute;z-index:1100;inset:calc(100% + 4px) 0 auto;margin:0;padding:4px;list-style:none;background:var(--plan);color:var(--encre);border-radius:8px;box-shadow:0 6px 24px #0006}
-.combo li{padding:9px 10px;min-height:44px;border-radius:6px;cursor:pointer;line-height:1.25}
+.combo ul{position:absolute;z-index:1100;inset:calc(100% + 2px) auto auto -26px;width:calc(100% + 122px);margin:0;padding:4px;list-style:none;background:var(--plan);color:var(--encre);color-scheme:light dark;border-radius:12px;box-shadow:0 8px 28px #0005}
+#l-vers{width:calc(100% + 78px)}
+.combo li{padding:10px 12px 8px;min-height:48px;border-radius:8px;cursor:pointer;line-height:1.25;font-weight:600}
 .combo li[aria-selected=true],.combo li:hover{background:var(--bleu);color:#fff}
-.combo small{display:block;opacity:.75;font-size:13px}
-.fin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+.combo small{display:block;opacity:.8;font-size:13px;font-weight:400}
+.batteries{align-items:end;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:12px}
+.batteries label{display:block}.batteries output{float:right;font-weight:800;font-size:16px}
+.batteries input{--plein:var(--jaune);--vide:#ffffff59}
 
 nav{grid-area:nav;display:flex;background:var(--plan);border-bottom:1px solid var(--trait)}
-nav button{flex:1;border:0;border-radius:0;background:none;color:var(--gris);border-bottom:4px solid transparent}
-nav button[aria-current=true]{color:var(--encre);border-bottom-color:var(--bleu-t);font-weight:800}
+nav button{flex:1;border:0;border-radius:0;background:none;color:var(--gris);display:flex;gap:7px;justify-content:center;align-items:center;border-bottom:4px solid transparent;padding-inline:4px}
+nav button span{padding-top:3px}
+nav button[aria-current=true]{color:var(--bleu-t);border-bottom-color:var(--bleu-t);font-weight:800}
 nav [data-vue=carte]{display:none}
-main{grid-area:vues;overflow-y:auto;padding:16px}
-#carte{grid-area:carte;z-index:0}
+main{grid-area:vues;overflow-y:auto;padding:16px 16px 32px}
+#carte{grid-area:carte;position:relative;z-index:0;background:var(--creux)}
 .vue{display:none}
 [data-vue=trajet] #v-trajet,[data-vue=bornes] #v-bornes,[data-vue=reglages] #v-reglages{display:block}
+.charge main .vue{display:none!important}
 #etat:not(:empty){margin-bottom:14px}
-.alerte{color:var(--rouge);font-weight:600}
 
-.total{font-size:40px;font-weight:800;line-height:1;letter-spacing:-.01em}
-.verdict{margin:12px 0 4px}
-#ruban{display:block;width:100%;height:176px;margin:14px 0 4px;overflow:visible}
+/* Attente : la route se peint au fil du calcul */
+#attente{padding:28px 0;text-align:center}
+.piste{height:16px;border-radius:8px;background:var(--creux);overflow:hidden;position:relative;margin-bottom:14px}
+.piste i{position:absolute;inset:0;background:var(--bitume);transform-origin:left;transform:scaleX(var(--fait,.04));transition:transform .8s var(--sort)}
+.piste::after{content:"";position:absolute;inset:7px -40px 7px 0;background:repeating-linear-gradient(90deg,#fff 0 14px,transparent 14px 26px);animation:rouler .5s linear infinite}
+@keyframes rouler{to{transform:translateX(-26px)}}
+
+/* Comparaison */
+#plans{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(100px,1fr);gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 4px;scroll-snap-type:x proximity;scroll-padding:16px;scrollbar-width:none}
+.plan{display:flex;flex-direction:column;justify-content:space-between;text-align:left;padding:10px 8px 8px 10px;background:none;scroll-snap-align:start;font-weight:400}
+.plan span{font-size:13px;line-height:1.25;color:var(--gris);margin-bottom:6px}
+.plan b{font-size:19px;font-weight:800;line-height:1.2}
+.plan[aria-pressed=true]{background:var(--plan);border-color:var(--bleu-t);box-shadow:inset 0 0 0 1px var(--bleu-t)}
+.plan[aria-pressed=true] span{color:var(--bleu-t);font-weight:600}
+.verdict{font-size:19px;line-height:1.35;margin:18px 0 4px;text-wrap:pretty}
+.verdict b{font-weight:800}
+#ruban{display:block;width:100%;height:176px;margin:16px 0 6px;overflow:visible}
 #ruban text{font:600 13px Overpass,sans-serif;fill:var(--encre);text-anchor:middle}
 #ruban .g{fill:var(--gris);font-weight:400}
 .r-batt{fill:var(--batt)}.r-seuil{stroke:var(--rouge);stroke-dasharray:3 4}.r-route{stroke:var(--bitume);stroke-width:12;stroke-linecap:round}.r-axe{stroke:#fff;stroke-width:1.5;stroke-dasharray:9 7}.r-sortie{fill:none;stroke:var(--vert);stroke-width:5}
 #ruban .r-n{fill:#fff;font-weight:800}
+.r-stop{cursor:pointer}
+.roule .r-batt{animation:devoiler .9s var(--sort) both}.roule .r-stop{animation:poser .45s var(--sort) both;animation-delay:calc(var(--k)*.55s + .1s);transform-box:fill-box;transform-origin:top}
+@keyframes devoiler{from{clip-path:inset(-20px 100% 0 0)}to{clip-path:inset(-20px 0 0 0)}}
+@keyframes poser{from{opacity:0;transform:translateY(-14px)}}
 
-.panneau{display:inline-block;color:#fff;background:var(--bleu);border-radius:5px;padding:2px 8px 1px;font-size:13px;font-weight:600;white-space:nowrap}
+.panneau{display:inline-block;color:#fff;background:var(--bleu);border-radius:5px;padding:3px 8px 1px;font-size:13px;line-height:1.35;font-weight:600;white-space:nowrap}
 .panneau.hors{background:var(--vert)}
-.arret,.borne{padding:14px 0;border-top:1px solid var(--trait)}
-.arret{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px}
-.plaque{width:34px;height:34px;border-radius:8px;background:var(--bleu);color:#fff;font-weight:800;display:grid;place-items:center;padding-top:2px}
+.arret{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--trait)}
+.arret.neuf{animation:signaler 1.6s ease-out}
+@keyframes signaler{0%,40%{background:color-mix(in srgb,var(--jaune) 32%,transparent);box-shadow:0 0 0 8px color-mix(in srgb,var(--jaune) 32%,transparent)}}
+.plaque{width:36px;height:36px;border-radius:9px;background:var(--bleu);color:#fff;font-weight:800;font-size:17px;display:grid;place-items:center;padding-top:3px}
 .plaque.hors{background:var(--vert)}
-.arret .rang,.borne .rang{margin-top:8px}
-.arret h3,.borne h3{font-size:16px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
-.prix{width:84px!important;text-align:right}
-.bloc{margin-top:26px}
-.plan{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;padding:12px;margin-top:8px;font-weight:400}
-.plan b{font-weight:800}.plan .nb{text-align:right}
-.plan[aria-pressed=true]{border-color:var(--bleu-t);box-shadow:inset 0 0 0 1.5px var(--bleu-t)}
-.mieux{color:var(--vert-t);font-weight:600}
-.champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0;align-items:end}
-.reseau{display:grid;grid-template-columns:minmax(0,1fr) auto 84px;gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--trait)}
-.reseau label{display:flex;gap:10px;align-items:center;font-size:16px;color:inherit;overflow-wrap:anywhere}
-dialog{border:0;border-radius:12px;padding:20px;width:min(400px,calc(100vw - 32px));background:var(--plan);color:var(--encre)}
-dialog::backdrop{background:#0009}
-dialog form{display:grid;gap:12px}
+h3{font-size:17px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.arret .bout b{font-size:17px;font-weight:800}
+.arret .rang{margin-top:10px;flex-wrap:nowrap}.arret .rang button{padding-inline:12px}
+.arret .petit{margin-top:4px}
+.bloc{margin-top:28px}
+.sorties{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:16px;border-top:1px solid var(--trait)}
+.sorties .action{grid-column:1/-1;min-height:50px;font-size:17px}
+.sorties button,.avec{display:flex;gap:8px;align-items:center;justify-content:center}
+.sorties button span,.avec span{padding-top:2px}
+.garde{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-top:1px solid var(--trait)}
+.garde>button:first-child{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 0 10px;font-weight:400;border-radius:6px}
+.garde b{font-weight:800}
+@media(hover:hover){.garde>button:first-child:hover b:first-child{color:var(--bleu-t)}}
+
+/* Bornes : l'étiquette de prix est la même dans la liste et sur la carte */
+.etiquette{display:grid;place-items:center;min-width:52px;height:30px;padding:3px 7px 0;border-radius:7px;background:var(--bleu);color:#fff;font-weight:800;font-size:15px;border:2px solid var(--bleu)}
+.etiquette.hors{background:var(--vert);border-color:var(--vert)}
+.etiquette.flou{background:var(--plan);color:var(--bleu-t);border-color:currentColor;font-weight:600}.etiquette.flou.hors{color:var(--vert-t)}
+.borne{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--trait);transition:background-color .15s}
+.borne .detail{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 12px;align-items:start;text-align:left;border:0;background:none;padding:12px 0 10px;font-weight:400;border-radius:6px}
+.borne .detail:active{scale:1}
+.borne .effet{font-weight:600}
+@media(hover:hover){.borne:hover h3{color:var(--bleu-t)}}
+.segments{display:grid;grid-auto-flow:column;grid-auto-columns:auto;background:var(--creux);border-radius:12px;padding:3px;margin:14px 0 10px}
+.segments label{position:relative;display:grid;place-items:center;min-height:42px;padding:3px 8px 0;border-radius:9px;color:var(--encre);font-weight:600;cursor:pointer;white-space:nowrap;transition:background-color .15s}
+.segments input:not([type=checkbox],[type=range]){position:absolute;inset:0;opacity:0;min-height:0;width:100%;height:100%;margin:0;cursor:pointer}
+.segments label:has(:checked){background:var(--plan);box-shadow:0 1px 3px #0003}
+.segments label:has(:focus-visible){outline:3px solid var(--jaune);outline-offset:1px;box-shadow:0 0 0 2px #1c2127}
+.trier{display:flex;align-items:center;gap:8px;margin-bottom:8px;white-space:nowrap}.trier select{width:auto;flex:1}
+.vide{padding:20px 0;border-top:1px solid var(--trait)}
+
+/* Réglages */
+.reglage{display:block;padding:14px 0;border-top:1px solid var(--trait);font-size:16px;color:inherit}
+.reglage.ligne{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:14px;align-items:center}
+.reglage.coche{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;cursor:pointer}
+.reglage small{display:block;font-size:14px;color:var(--gris)}
+.reglage input:not([type=checkbox],[type=range]),.prix{text-align:right}
+.reglage output{font-weight:800}
+summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--bleu-t);cursor:pointer;border-top:1px solid var(--trait);list-style:none}
+summary::-webkit-details-marker{display:none}
+summary svg{transition:rotate .2s var(--sort)}details[open] summary svg{rotate:90deg}
+.reseau{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:12px;align-items:center;padding:5px 0;border-top:1px solid var(--trait)}
+.reseau label{display:flex;gap:12px;align-items:center;min-height:44px;font-size:16px;color:inherit;overflow-wrap:anywhere;cursor:pointer}
+.reseau label:has(input:not(:checked)){color:var(--gris)}
+
+/* Fiches : feuille en bas sur téléphone, carte flottante sur ordinateur */
+dialog{border:0;border-radius:16px;padding:20px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);background:var(--plan);color:var(--encre);box-shadow:0 12px 40px #0006;opacity:0;translate:0 16px;transition:opacity .2s,translate .3s var(--sort),overlay .3s allow-discrete,display .3s allow-discrete}
+dialog[open]{opacity:1;translate:0}
+@starting-style{dialog[open]{opacity:0;translate:0 24px}}
+dialog::backdrop{background:#0007}
+dialog form{display:grid;gap:14px}
+dialog .fermer{position:absolute;top:10px;right:10px}
+#fiche h2{padding-right:44px}
+#fiche .effet{padding:12px 0;font-size:17px}
+.tarif{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 12px;align-items:center;padding:14px 0;border-block:1px solid var(--trait);margin-bottom:14px}
+.tarif label:has([type=checkbox]){grid-column:1/-1;display:flex;gap:10px;align-items:center;min-height:44px;font-size:16px;color:inherit;cursor:pointer}
+#fiche .gestes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#fiche .gestes .action{grid-column:1/-1}
+
+#bulle{position:fixed;z-index:1200;left:16px;bottom:16px;width:max-content;max-width:min(428px,calc(100vw - 32px));margin:0;display:flex;align-items:center;gap:6px;background:#1c2127;color:#fff;border:1px solid #ffffff2e;border-radius:12px;padding:8px 8px 8px 16px;min-height:52px;box-shadow:0 6px 24px #0006;opacity:0;translate:0 20px;pointer-events:none;transition:opacity .2s,translate .35s var(--sort)}
+#bulle.la{opacity:1;translate:0;pointer-events:auto}
+#bulle p{padding:3px 8px 0 0;flex:1}
+#bulle button{background:none;border-color:transparent;color:var(--jaune);font-weight:800;flex:none}#bulle button:hover{background:#fff2}
 
 .leaflet-container{font:14px/1.4 Overpass,sans-serif}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--plan);color:var(--encre)}
-.repere{border-radius:6px;background:var(--bleu);color:#fff;border:1.5px solid #fff;font:600 13px/21px Overpass,sans-serif;text-align:center;box-shadow:0 1px 3px #0005}
-.repere.hors{background:var(--vert)}
-.repere.mien{font-size:17px;line-height:31px;font-weight:800;border:3px solid var(--jaune)}
-.cle{background:var(--plan);color:var(--encre);padding:8px 11px;border-radius:8px;font-size:13px;line-height:1.7}
+.repere{display:grid;place-items:center;background:none;border:0}
+.repere .point{width:14px;height:14px;border-radius:50%;background:var(--bleu);border:2px solid #fff;box-shadow:0 1px 3px #0006}
+.repere.hors .point{background:var(--vert)}
+.repere .etiquette{min-width:46px;height:26px;padding:2px 5px 0;font-size:14px;box-shadow:0 0 0 1.5px #fff,0 2px 5px #0005}
+.repere .plaque{box-shadow:0 0 0 3px var(--jaune),0 3px 8px #0007}
+.repere>*{transition:scale .2s var(--sort)}.repere.survol{z-index:2000!important}.repere.survol>*,.repere:hover>*{scale:1.25}
+.leaflet-bar a.rec{display:grid;place-items:center}
+.leaflet-bar a.rec svg{width:18px;height:18px}
+.leaflet-touch .leaflet-bar,.leaflet-bar{border:0;box-shadow:0 1px 5px #0005;border-radius:10px;overflow:hidden}
+.leaflet-bar a,.leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:46px;background:var(--plan);color:var(--encre);border-color:var(--trait)}
+@media(hover:hover){.leaflet-bar a:hover{background:var(--creux);color:var(--encre)}}
+.cle{background:var(--plan);color:var(--encre);padding:7px 9px;border-radius:10px;font-size:13px;box-shadow:0 1px 5px #0005;display:flex;gap:6px;align-items:center}
 @media(prefers-color-scheme:dark){.leaflet-tile-pane{filter:brightness(.72) saturate(.8)}}
 
-@media(max-width:820px){
+@media(min-width:741px){
+#bulle{left:calc(var(--panneau) + 16px);right:16px;bottom:64px;margin-inline:auto}
+#fiche{position:fixed;inset:16px auto auto calc(var(--panneau) + 16px);margin:0;z-index:500;width:min(380px,calc(100vw - var(--panneau) - 32px))}
+}
+@media(max-width:740px){
 body{display:block;height:auto;min-height:100dvh;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 nav{position:fixed;inset:auto 0 0;z-index:1000;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);border:0;border-top:1px solid var(--trait)}
-nav button{border-bottom:0;border-top:4px solid transparent;padding:4px;font-size:15px}
-nav button[aria-current=true]{border-top-color:var(--bleu-t)}
-nav [data-vue=carte]{display:block}
-main{overflow:visible}
+nav button{flex-direction:column;gap:1px;border:0;padding:6px 4px 4px;font-size:13px}
+nav button svg{width:24px;height:24px}
+nav [data-vue=carte]{display:flex}
+main{overflow:visible;padding-bottom:100px}
 #carte{position:fixed;inset:0 0 calc(var(--nav) + env(safe-area-inset-bottom));visibility:hidden}
 [data-vue=carte] #carte{visibility:visible;z-index:900}
 .leaflet-top{top:env(safe-area-inset-top)}
+.leaflet-control-zoom{display:none}
+#bulle{left:12px;right:12px;width:auto;max-width:none;bottom:calc(var(--nav) + 12px + env(safe-area-inset-bottom))}
+dialog{margin:auto 0 0;width:100%;max-width:none;border-radius:18px 18px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom));translate:0 60%}
+@starting-style{dialog[open]{translate:0 60%}}
 }
+@media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body data-vue="trajet">
+<svg hidden>
+  <symbol id="i-trajet" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M9 19h7.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H15"/></symbol>
+  <symbol id="i-bornes" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></symbol>
+  <symbol id="i-carte" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20"/></symbol>
+  <symbol id="i-reglages" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></symbol>
+  <symbol id="i-inverser" viewBox="0 0 24 24"><path d="M8 4v15M4 15.5 8 19.5l4-4M16 20V5M12 8.5l4-4 4 4"/></symbol>
+  <symbol id="i-ici" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></symbol>
+  <symbol id="i-fermer" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-gps" viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2.5-7.5z"/></symbol>
+  <symbol id="i-garder" viewBox="0 0 24 24"><path d="M6 4h12v16.5l-6-4.5-6 4.5z"/></symbol>
+  <symbol id="i-lien" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.5 0l3-3A4.600 4.600 0 0 0 13 4.5l-1 1M14 10a4.5 4.5 0 0 0-6.5 0l-3 3A4.600 4.600 0 0 0 11 19.5l1-1"/></symbol>
+  <symbol id="i-supprimer" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-cadrer" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+</svg>
 <header>
   <div id="resume"><h1 id="titre"></h1><button type="button" id="modifier">Modifier</button></div>
   <form id="form">
+    <h1 id="question">Où vas-tu ?</h1>
     <div class="villes">
-      <div><label for="de">Départ</label><div class="ici"><div class="combo"><input id="de" name="de" required placeholder="Lyon" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="l-de"><ul id="l-de" role="listbox" hidden></ul></div><button type="button" id="ici">Ma position</button></div></div>
-      <div><label for="vers">Arrivée</label><div class="combo"><input id="vers" name="vers" required placeholder="Marseille" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="l-vers"><ul id="l-vers" role="listbox" hidden></ul></div></div>
+      <div class="fil" aria-hidden="true"><i></i></div>
+      <div>
+        <div class="champ"><div class="combo"><input id="de" name="de" required placeholder="Départ" aria-label="Départ" autocomplete="off" enterkeyhint="next" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="l-de"><ul id="l-de" role="listbox" aria-label="Suggestions" hidden></ul></div><button type="button" class="rond" id="ici" aria-label="Partir de ma position" title="Partir de ma position"><svg class="i"><use href="#i-ici"/></svg></button></div>
+        <div class="champ"><div class="combo"><input id="vers" name="vers" required placeholder="Arrivée" aria-label="Arrivée" autocomplete="off" enterkeyhint="go" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="l-vers"><ul id="l-vers" role="listbox" aria-label="Suggestions" hidden></ul></div></div>
+      </div>
+      <button type="button" class="rond" id="inverser" aria-label="Inverser départ et arrivée" title="Inverser départ et arrivée"><svg class="i"><use href="#i-inverser"/></svg></button>
     </div>
-    <div class="fin"><div><label for="depart">Batterie au départ (%)</label><input id="depart" name="depart" type="number" inputmode="numeric" min="5" max="100" value="90" required></div>
-    <div><label for="arrivee">Batterie à l'arrivée (%)</label><input id="arrivee" name="arrivee" type="number" inputmode="numeric" min="0" max="90" value="20" required></div></div>
-    <button class="action" id="go">Calculer</button>
-    <button type="button" id="fermer">Revenir au trajet</button>
+    <div class="batteries">
+      <label>Batterie au départ <output></output><input name="depart" type="range" min="10" max="100" step="5" value="90" data-unite=" %"></label>
+      <label>À l'arrivée <output></output><input name="arrivee" type="range" min="5" max="80" step="5" value="20" data-unite=" %"></label>
+    </div>
+    <div class="fin"><button type="button" id="fermer">Annuler</button><button class="action" id="go">Calculer le trajet</button></div>
   </form>
 </header>
 <nav aria-label="Vues">
-  <button type="button" data-vue="trajet">Trajet</button><button type="button" data-vue="bornes">Bornes</button><button type="button" data-vue="carte">Carte</button><button type="button" data-vue="reglages">Réglages</button>
+  <button type="button" data-vue="trajet"><svg class="i"><use href="#i-trajet"/></svg><span>Trajet</span></button><button type="button" data-vue="bornes"><svg class="i"><use href="#i-bornes"/></svg><span>Bornes</span></button><button type="button" data-vue="carte"><svg class="i"><use href="#i-carte"/></svg><span>Carte</span></button><button type="button" data-vue="reglages"><svg class="i"><use href="#i-reglages"/></svg><span>Réglages</span></button>
 </nav>
 <main>
-  <div id="etat" role="status"></div>
-  <section class="vue" id="v-trajet">
-    <div id="monTrajet"><p class="petit">Indique ton trajet : les arrêts, le prix et la durée s'affichent ici.</p></div>
-    <div class="bloc" id="comparaison"></div>
-    <div class="bloc" id="mesTrajets"></div>
+  <div id="etat" role="alert"></div>
+  <div id="attente" hidden><div class="piste"><i></i></div><p id="etape" role="status"></p></div>
+  <section class="vue" id="v-trajet" aria-label="Trajet">
+    <div id="plans" role="group" aria-label="Comparer les trajets"></div>
+    <div id="monTrajet"></div>
+    <div id="mesTrajets"></div>
   </section>
-  <section class="vue" id="v-bornes">
+  <section class="vue" id="v-bornes" aria-label="Bornes">
     <h2 id="titreListe">Bornes du trajet</h2>
-    <div class="rang" style="margin:12px 0">
-      <select id="fLieu" style="width:auto" aria-label="Emplacement"><option value="">Partout</option><option value="hors">Hors autoroute</option><option value="auto">Sur autoroute</option></select>
-      <select id="fTri" style="width:auto" aria-label="Tri"><option value="km">Ordre de passage</option><option value="prix">Moins cher</option><option value="detourMin">Moins de détour</option></select>
+    <p class="petit" id="aideListe" style="margin-top:4px">Calcule d'abord un trajet : toutes les bornes rapides à portée s'affichent ici, avec leur effet sur le prix et la durée.</p>
+    <div id="filtres" hidden>
+      <div class="segments" role="radiogroup" aria-label="Emplacement"><label><input type="radio" name="lieu" value="" checked>Toutes</label><label><input type="radio" name="lieu" value="hors">Hors autoroute</label><label><input type="radio" name="lieu" value="auto">Autoroute</label></div>
+      <label class="trier" id="trier">Trier par <select id="fTri"><option value="score">Meilleur pour le trajet</option><option value="prix">Prix au kWh</option><option value="km">Ordre de passage</option></select></label>
     </div>
-    <div id="listeBornes"><p class="petit">Calcule d'abord un trajet.</p></div>
-    <p class="petit" style="margin-top:14px">Il manque une borne ? Appui long (ou clic droit) sur la carte pour l'ajouter.</p>
+    <div id="listeBornes"></div>
   </section>
-  <section class="vue" id="v-reglages">
-    <h2>Voiture</h2>
-    <p class="petit">MG4 EV 2026, 64 kWh LFP, 190 ch</p>
-    <label class="rang" style="margin-top:12px;color:inherit;font-size:16px;flex-wrap:nowrap"><input type="checkbox" name="froid" form="form"> Temps froid : 15 % de conso en plus, charge 20 % plus lente (estimation)</label>
-    <div class="champs">
-      <label>Batterie utile (kWh)<input form="form" name="batterie" type="number" min="10" max="200" step="0.1" value="61.7" required></label>
-      <label>Conso autoroute (kWh/100 km)<input form="form" name="conso" type="number" min="8" max="50" step="0.1" value="23" required></label>
-      <label>Charge maximale (kW)<input form="form" name="pmax" type="number" min="20" max="500" value="154" required></label>
-      <label>Batterie mini à un arrêt (%)<input form="form" name="mini" type="number" min="0" max="50" value="10" required></label>
-    </div>
-    <h2 class="bloc">Arbitrage</h2>
-    <div class="champs">
-      <label>Une heure perdue vaut (€)<input form="form" name="valeur" type="number" min="0" max="500" value="30" required></label>
-      <label>Péage en plus par sortie (€)<input form="form" name="sortie" type="number" min="0" max="20" step="0.1" value="0.5" required></label>
-      <label>Temps fixe par arrêt (min)<input form="form" name="fixe" type="number" min="0" max="30" value="4" required></label>
-      <label>Détour maximum (min)<input form="form" name="detourMax" type="number" min="1" max="30" value="12" required></label>
-      <label>Puissance mini (kW)<input form="form" name="kwMin" type="number" min="50" max="350" value="100" required></label>
-    </div>
-    <p class="petit">À 30 €/h, tu acceptes 10 min de plus pour gagner 5 €. Sur les grilles officielles, sortir puis rentrer change le péage de 1 à 2 € au plus, souvent de rien.</p>
-    <button class="action" form="form" style="width:100%;margin-top:14px">Recalculer</button>
+  <section class="vue" id="v-reglages" aria-label="Réglages">
+    <h2 style="margin-bottom:12px">Tes préférences</h2>
+    <label class="reglage">Je fais 10 min de plus si je gagne au moins <output></output><input form="form" name="valeur" type="range" min="6" max="120" step="6" value="30" data-unite=" €" data-diviseur="6"></label>
+    <label class="reglage">Détour maximum par borne : <output></output><input form="form" name="detourMax" type="range" min="2" max="30" step="1" value="12" data-unite=" min"></label>
+    <label class="reglage coche"><span>Temps froid<small>15 % de conso en plus, charge 20 % plus lente (estimation)</small></span><input type="checkbox" name="froid" form="form"></label>
+    <details>
+      <summary><svg class="i"><use href="#i-plus"/></svg>Voiture et calcul</summary>
+      <p class="petit" style="padding-bottom:12px">MG4 EV 2026, 64 kWh LFP, 190 ch</p>
+      <label class="reglage ligne"><span>Consommation sur autoroute<small>kWh aux 100 km</small></span><input form="form" name="conso" type="number" inputmode="decimal" min="8" max="50" step="0.1" value="23" required></label>
+      <label class="reglage ligne"><span>Batterie utile<small>kWh</small></span><input form="form" name="batterie" type="number" inputmode="decimal" min="10" max="200" step="0.1" value="61.7" required></label>
+      <label class="reglage ligne"><span>Puissance de charge maximale<small>kW</small></span><input form="form" name="pmax" type="number" inputmode="numeric" min="20" max="500" value="154" required></label>
+      <label class="reglage ligne"><span>Batterie minimum en arrivant à une borne<small>%</small></span><input form="form" name="mini" type="number" inputmode="numeric" min="0" max="50" value="10" required></label>
+      <label class="reglage ligne"><span>Temps perdu à chaque arrêt<small>Se garer, brancher, payer, en minutes</small></span><input form="form" name="fixe" type="number" inputmode="numeric" min="0" max="30" value="4" required></label>
+      <label class="reglage ligne"><span>Péage en plus par sortie<small>En euros. Sur les grilles officielles, sortir puis rentrer change le total de 1 à 2 € au plus, souvent de rien.</small></span><input form="form" name="sortie" type="number" inputmode="decimal" min="0" max="20" step="0.1" value="0.5" required></label>
+      <label class="reglage ligne"><span>Puissance minimum des bornes<small>kW. Relance la recherche.</small></span><input form="form" name="kwMin" type="number" inputmode="numeric" min="50" max="350" value="100" required></label>
+    </details>
     <h2 class="bloc">Réseaux et prix</h2>
-    <p class="petit" style="margin:4px 0 10px">Ton prix en €/kWh s'applique à tout le réseau. Décoche ceux que tu ne veux plus voir.</p>
-    <div id="reseaux"><p class="petit">Les réseaux s'affichent après un calcul.</p></div>
+    <p class="petit" style="margin:4px 0 12px">Mets ton prix en €/kWh, avec ton abonnement ou ta carte. Décoche un réseau pour ne plus l'utiliser.</p>
+    <div id="reseaux"><p class="petit">Les réseaux présents sur ton trajet s'affichent après un calcul.</p></div>
     <p class="petit bloc">Bornes : fichier national IRVE et OpenStreetMap. Adresses : Photon et IGN. Itinéraires : OSRM et Valhalla, sans trafic. Péages estimés pour une voiture. Fonds de carte : IGN.</p>
   </section>
 </main>
 <div id="carte"></div>
-<dialog id="ajout"><form method="dialog">
-  <h2>Ajouter une borne ici</h2>
-  <label>Nom<input name="nom" required placeholder="E.Leclerc Valence"></label>
+<div id="bulle" role="status"><p></p><button type="button" id="defaire" hidden>Annuler</button></div>
+<dialog id="fiche" aria-labelledby="ficheTitre"></dialog>
+<dialog id="nommer" aria-labelledby="nommerTitre"><form method="dialog">
+  <h2 id="nommerTitre">Enregistrer ce trajet</h2>
+  <label>Nom<input name="nom" required maxlength="80" autocomplete="off"></label>
+  <p class="petit">Un trajet du même nom est remplacé. Tout reste sur cet appareil.</p>
+  <div class="rang" style="justify-content:flex-end"><button value="non" formnovalidate>Annuler</button><button class="action" value="oui">Enregistrer</button></div>
+</form></dialog>
+<dialog id="ajout" aria-labelledby="ajoutTitre"><form method="dialog">
+  <h2 id="ajoutTitre">Ajouter une borne ici</h2>
+  <label>Nom<input name="nom" required maxlength="80" placeholder="E.Leclerc Valence" autocomplete="off"></label>
   <label>Puissance (kW)<input name="kw" type="number" inputmode="numeric" min="3" max="500" value="150" required></label>
-  <label>Prix (€/kWh)<input name="prix" type="number" inputmode="decimal" min="0" max="2" step="0.001" value="0.35" required></label>
+  <label>Prix (€/kWh)<input name="prix" inputmode="decimal" value="0,35" pattern="[01]([.,]\d{1,3})?" title="Un prix entre 0 et 2 €, par exemple 0,35" required></label>
   <div class="rang" style="justify-content:flex-end"><button value="non" formnovalidate>Annuler</button><button class="action" value="oui">Ajouter la borne</button></div>
 </form></dialog>
 
@@ -193,8 +326,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); // les données publiques sont du texte libre
 const eur = x => x.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 const nb = (x, d = 0) => x.toLocaleString('fr-FR', { maximumFractionDigits: d });
-const duree = m => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
-const signe = (x, f) => (x > 0 ? '+' : x < 0 ? '−' : '') + f(Math.abs(x));
+const duree = m => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
 // --- Réglages gardés sur cet ordinateur ---
@@ -210,15 +342,15 @@ const PRIX_INCONNU = .55;
 
 const RESEAUX = [[/tesla/i, 'Tesla'], [/electra/i, 'Electra'], [/ionity/i, 'IONITY'], [/fastned/i, 'Fastned'], [/lidl/i, 'Lidl'], [/leclerc|siplec/i, 'E.Leclerc'],
   [/allego/i, 'Allego'], [/power ?dot/i, 'Powerdot'], [/total/i, 'TotalEnergies'], [/carrefour/i, 'Carrefour'], [/atlante/i, 'Atlante'], [/engie|vianeo/i, 'Engie Vianeo'],
-  [/driveco/i, 'Driveco'], [/izivia|grand lyon/i, 'Izivia'], [/e-?totem/i, 'e-Totem'], [/evzen/i, 'EVzen'], [/mousquetaires|intermarch/i, 'Intermarché'], [/easy ?charge/i, 'Easy Charge'], [/freshmile/i, 'Freshmile']];
-const reseau = (...t) => { for (const x of t) for (const [r, n] of RESEAUX) if (r.test(x || '')) return n; return (t[1] || t[0] || 'Inconnu').split(' | ')[0]; }; // sinon l'opérateur : l'enseigne contient parfois un nom de borne
+  [/driveco/i, 'Driveco'], [/izivia|grand lyon/i, 'Izivia'], [/e-?totem/i, 'e-Totem'], [/evzen/i, 'EVzen'], [/mousquetaires|intermarch/i, 'Intermarché'], [/easy ?charge/i, 'Easy Charge'], [/freshmile/i, 'Freshmile'], [/citeos/i, 'Citeos'], [/^spie/i, 'SPIE']];
+const reseau = (...t) => { for (const x of t) for (const [r, n] of RESEAUX) if (r.test(x || '')) return n; return (t[1] || t[0] || 'Inconnu').split(/ \| | - /)[0]; }; // sinon l'opérateur : l'enseigne contient parfois un nom de borne
 
 // --- Accès réseau ---
 async function json(url, essais = 2) {
   for (let i = 0; ; i++) {
     try {
       const r = await fetch(url);
-      if (!r.ok) throw new Error(`${new URL(url).hostname} répond ${r.status}`);
+      if (!r.ok) throw new Error(`${new URL(url).hostname} ne répond pas (${r.status}).`);
       return await r.json();
     } catch (e) { if (i >= essais) throw e; await pause(1500 * (i + 1)); }
   }
@@ -239,7 +371,7 @@ async function adresse(champ) { // le lieu choisi dans les suggestions, sinon le
   const q = champ.value.trim();
   if (champ.lieu?.nom === q) return champ.lieu;
   const [l] = await chercher(q, 1);
-  if (!l) throw new Error(`Adresse introuvable : ${q}`);
+  if (!l) throw new Error(`adresse introuvable, « ${q} ».`);
   return l;
 }
 const dist = (a, b) => { // km, suffisant à cette échelle
@@ -248,7 +380,7 @@ const dist = (a, b) => { // km, suffisant à cette échelle
 };
 async function itineraire(a, b) {
   const r = await json(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`);
-  if (r.code !== 'Ok') throw new Error('Aucun itinéraire trouvé');
+  if (r.code !== 'Ok') throw new Error('aucun itinéraire trouvé entre ces deux lieux.');
   const pts = r.routes[0].geometry.coordinates.map(([lon, lat]) => ({ lon, lat, km: 0 }));
   for (let i = 1; i < pts.length; i++) pts[i].km = pts[i - 1].km + dist(pts[i - 1], pts[i]);
   const km = r.routes[0].distance / 1000, k = km / pts.at(-1).km;
@@ -258,6 +390,12 @@ async function itineraire(a, b) {
 const ODS = 'https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/';
 const AUTOROUTE = /\baire d|\baire\b.*\bA ?\d|autoroute|\bA ?\d{1,3}\b.*\b(aire|relais|rel)\b/i;
 
+// Les noms publiés mêlent codes internes, enseigne et ville : on ne montre que ce qui aide à trouver la borne
+function precision(s) {
+  const simple = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  const nom = s.nom.replace(/^[A-Z]{2,4}\d{2,} ?- ?/, ''), code = /\/|[0-9a-f]{8}-/i.test(nom) || simple(s.reseau + s.ville).includes(simple(nom));
+  return [code ? '' : nom, s.adresse].filter((t, i, L) => t && (!i || !simple(L[0]).includes(simple(t)))).join(', ');
+}
 async function chargerBornes(t, kwMin) {
   const boites = [];
   for (let i = 0; i < t.pts.length;) {
@@ -267,7 +405,7 @@ async function chargerBornes(t, kwMin) {
   }
   const irve = ODS + 'mobilityref-france-irve-220/exports/json?' + new URLSearchParams({
     where: `puissance_nominale>=${kwMin} and (${boites.join(' or ')})`,
-    select: 'nom_enseigne,nom_operateur,nom_amenageur,nom_station,adresse_station,puissance_nominale,prise_type_combo_ccs,tarification,condition_acces,id_pdc_itinerance,consolidated_latitude,consolidated_longitude,date_maj' });
+    select: 'nom_enseigne,nom_operateur,nom_amenageur,nom_station,adresse_station,puissance_nominale,prise_type_combo_ccs,tarification,condition_acces,id_pdc_itinerance,consolidated_latitude,consolidated_longitude,consolidated_commune,com_arm_name,date_maj' });
   const osm = ODS + 'osm-france-charging-station/exports/json?' + new URLSearchParams({
     where: 'search("fastned") or search("leclerc") or search("ionity")',
     select: 'nom_enseigne,nom_operateur,nom_amenageur,nom_station,nbre_pdc,puissance_nominale,prise_type_combo_ccs,meta_geo_point,meta_name_com' });
@@ -282,7 +420,7 @@ async function chargerBornes(t, kwMin) {
     if (r === 'IONITY') return; // noms et positions mélangés dans le fichier national (constaté le 29/12/2026) : on prend OSM
     const id = /^[A-Z]{2}[A-Z0-9*]+$/i.test(x.id_pdc_itinerance || '') ? x.id_pdc_itinerance : 'l' + i, deja = pdc.get(id);
     if (deja && (deja.date || '') >= (x.date_maj || '')) return;
-    pdc.set(id, { lat: x.consolidated_latitude, lon: x.consolidated_longitude, reseau: r, nom: x.nom_station || r, adresse: x.adresse_station || '', kw: Math.min(x.puissance_nominale, 400), tarif: lireTarif(x.tarification), date: x.date_maj, n: 1 });
+    pdc.set(id, { lat: x.consolidated_latitude, lon: x.consolidated_longitude, reseau: r, nom: x.nom_station || r, ville: (x.consolidated_commune || x.com_arm_name || (x.adresse_station || '').match(/\b\d{5} +([^,\d]+)/)?.[1] || '').replace(/ (\d+e(r)? arr.*|cedex.*|france)$/i, '').trim(), adresse: x.adresse_station || '', kw: Math.min(x.puissance_nominale, 400), tarif: lireTarif(x.tarification), date: x.date_maj, n: 1 });
   });
   const sites = [];
   const ajouter = p => { // 120 m : assez pour regrouper une station, pas deux aires face à face
@@ -298,9 +436,9 @@ async function chargerBornes(t, kwMin) {
     const kws = String(x.puissance_nominale || '').split(';').map(Number).filter(Boolean), kw = kws.length ? Math.max(...kws) : 0;
     if (r === 'E.Leclerc' && (kw ? kw < kwMin : !/true/i.test(x.prise_type_combo_ccs))) continue;
     // Puissance rarement renseignée : Fastned et IONITY n'ont que du très rapide, Leclerc est à vérifier.
-    ajouter({ lat: g.lat, lon: g.lon, reseau: r, nom: `${r} ${x.meta_name_com || ''}`.trim(), adresse: x.nom_station || '', kw: r === 'E.Leclerc' ? kw || 100 : Math.max(kw, 300), kwIncertain: r === 'E.Leclerc' && !kw, tarif: null, n: +x.nbre_pdc || 1 });
+    ajouter({ lat: g.lat, lon: g.lon, reseau: r, nom: x.nom_station || r, ville: x.meta_name_com || '', adresse: '', kw: r === 'E.Leclerc' ? kw || 100 : Math.max(kw, 300), kwIncertain: r === 'E.Leclerc' && !kw, tarif: null, n: +x.nbre_pdc || 1 });
   }
-  return sites.map(s => ({ ...s, id: `${s.reseau}@${s.lat.toFixed(3)},${s.lon.toFixed(3)}` })).concat(mesBornes.map(b => ({ ...b })));
+  return sites.map(s => ({ ...s, id: `${s.reseau}@${s.lat.toFixed(3)},${s.lon.toFixed(3)}`, titre: `${s.reseau} ${s.ville}`.trim(), detail: precision(s) })).concat(mesBornes.map(b => ({ titre: b.nom, detail: 'Ajoutée par toi', ...b })));
 }
 
 // Place chaque borne sur le trajet, puis mesure le vrai détour routier (sortie + retour)
@@ -342,270 +480,395 @@ async function mesurerPeage(t) {
     if (i) await pause(700);
     const r = await fetch('https://valhalla1.openstreetmap.de/trace_attributes', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({
       shape: l.map(({ lat, lon }) => ({ lat, lon })), costing: 'auto', shape_match: 'map_snap', filters: { action: 'include', attributes: ['edge.toll', 'edge.length', 'edge.names'] } }) });
-    if (!r.ok) throw new Error(`Valhalla répond ${r.status}`);
+    if (!r.ok) throw new Error(`Valhalla ne répond pas (${r.status}).`);
     const E = (await r.json()).edges, k = (l.at(-1).km - l[0].km) / E.reduce((s, e) => s + e.length, 0); let ici = l[0].km;
     for (const e of E) { const d = e.length * k; if (e.toll) { km += d; eur += d * tauxPeage(e.names); zones.push([ici, ici + d]); } ici += d; }
   }
-  return { km, eur, payant: x => zones.some(([a, b]) => x > a - 1 && x < b + 1) };
+  return { km, eur, zones };
 }
 
 // --- État ---
-let T = null, B = [], V = {}, plans = [], variantes = [], mon = [], ecartees = new Set(), remplace = null;
-const parId = id => B.find(b => b.id === id);
+let T = null, B = [], V = {}, plans = [], rangs = new Map(), effets = new Map();
+let mon = [], voulues = [], planChoisi = '', versions = [], courante = -1; // voulues : arrêts imposés par l'utilisateur ; courante : version perso affichée, -1 = plan calculé
+let ecartees = new Set(), remplace = null, limite = 20, nomOuvert = '';
+const trajets = lire('trajets', []);
+const parId = id => B.find(b => b.id === id), dansOrdre = ids => ids.map(parId).sort((a, b) => a.km - b.km);
+const cleDe = ids => [...ids].sort().join('|');
 function prixDe(b) {
   if (prixBorne[b.id] != null) return [prixBorne[b.id], 'ton prix'];
-  if (prixReseau[b.reseau] != null) return [prixReseau[b.reseau], 'ton prix réseau'];
-  if (PRIX[b.reseau] != null) return [PRIX[b.reseau], /Tesla|Electra/.test(b.reseau) ? 'indicatif, varie' : 'tarif public'];
+  if (prixReseau[b.reseau] != null) return [prixReseau[b.reseau], 'ton prix pour ce réseau'];
+  if (PRIX[b.reseau] != null) return [PRIX[b.reseau], /Tesla|Electra/.test(b.reseau) ? 'indicatif, varie selon l\'heure' : 'tarif public'];
   if (b.tarif != null) return [b.tarif, `publié${b.date ? ' en ' + b.date.slice(0, 4) : ''}`];
-  return [PRIX_INCONNU, 'inconnu, estimé'];
+  return [PRIX_INCONNU, 'estimé, tarif inconnu'];
 }
-const majPrix = () => B.forEach(b => { [b.prix, b.source] = prixDe(b); b.frais = !b.autoroute && b.payant ? V.sortie : 0; });
+const devine = b => b.source.startsWith('estimé');
 function lireForm() {
-  const f = $('#form').elements; V = {};
-  for (const e of f) if (e.name) V[e.name] = e.type === 'checkbox' ? e.checked : e.type === 'number' ? +e.value : e.value.trim();
+  V = {};
+  for (const e of $('#form').elements) if (e.name) V[e.name] = e.type === 'checkbox' ? e.checked : /number|range/.test(e.type) ? +e.value : e.value.trim();
   garder('form2', V);
   if (V.froid) { V.conso *= 1.15; V.pmax *= .8; }
 }
-const proposables = () => B.filter(b => !ecartees.has(b.id) && !reseauxExclus.has(b.reseau) && !b.kwIncertain && b.detourMin <= V.detourMax);
-const evaluer = (ids, h = V.valeur) => optimiser(T, ids.map(parId), V, h, ids);
+const visible = b => !ecartees.has(b.id) && !reseauxExclus.has(b.reseau) && b.detourMin <= V.detourMax;
+const candidates = () => B.filter(b => voulues.includes(b.id) || (visible(b) && !b.kwIncertain));
+const evaluer = ids => optimiser(T, ids.map(parId), V, V.valeur, ids); // exactement ces arrêts
 const idsDe = r => r.etapes.map(e => e.borne.id);
 const total = r => r.cout + r.frais + (T.peage?.eur || 0);
-const AUTO = 'Autoroute seulement';
+const AUTO = 'Autoroute';
 
 function calculerPlans() {
-  majPrix();
-  const P = proposables();
-  plans = [['Équilibré', P, V.valeur], ['Le plus rapide', P, 300], ['Le moins cher', P, 3], [AUTO, P.filter(b => b.autoroute), V.valeur]]
-    .map(([nom, c, h]) => ({ nom, r: optimiser(T, c, V, h) }));
+  B.forEach(b => { [b.prix, b.source] = prixDe(b); b.frais = !b.autoroute && b.payant ? V.sortie : 0; });
+  const P = B.filter(b => visible(b) && !b.kwIncertain); plans = [];
+  for (const [nom, c, h] of [['Conseillé', P, V.valeur], ['Moins cher', P, 3], ['Plus rapide', P, 300], [AUTO, P.filter(b => b.autoroute), V.valeur]]) {
+    const r = optimiser(T, c, V, h); if (!r) { plans.push({ noms: [nom] }); continue; }
+    const cle = cleDe(idsDe(r)), meme = plans.find(p => p.cle === cle); // deux objectifs, même trajet : une seule colonne
+    meme ? meme.noms.push(nom) : plans.push({ noms: [nom], cle, ids: idsDe(r) });
+  }
+}
+const ref = () => { const p = plans.find(p => p.noms.includes(AUTO)); return p.ids && evaluer(p.ids); };
+// Affiche ces arrêts. Une modification part dans sa propre version, à côté des trajets calculés.
+function changer(ids, imposes = voulues) {
+  mon = ids; voulues = imposes; remplace = null;
+  const p = plans.find(p => p.cle === cleDe(ids));
+  if (p) { if (courante >= 0) versions.splice(courante, 1); courante = -1; planChoisi = p.noms[0]; }
+  else if (courante >= 0) Object.assign(versions[courante], { ids, voulues });
+  else courante = versions.push({ nom: versions.length ? `Mon choix ${versions.length + 1}` : 'Mon choix', ids, voulues }) - 1;
+}
+// Après un changement de prix ou de réglage : un plan calculé suit, une version perso garde ses arrêts
+function recalculer() {
+  calculerPlans();
+  if (courante < 0) { const p = plans.find(p => p.noms.includes(planChoisi) && p.ids) || plans.find(p => p.ids); if (p) { mon = p.ids; planChoisi = p.noms[0]; } }
+}
+function classer() { // effet de chaque borne sur le trajet complet
+  const P = candidates(); rangs = coutsVia(T, P, V, V.valeur, voulues); effets.clear();
+  B.forEach(b => { const x = rangs.get(b.id); b.score = x?.cout ?? Infinity; b.inutile = x?.utile === false; });
+}
+function effet(id) { // meilleur trajet passant par cette borne ; ses autres arrêts sont forcément mieux classés qu'elle
+  if (!effets.has(id)) {
+    const b = parId(id), P = candidates().filter(c => c.score <= b.score + 1e-6 || voulues.includes(c.id)); if (!P.includes(b)) P.push(b);
+    effets.set(id, remplace ? evaluer(mon.map(i => i === remplace ? id : i)) : optimiser(T, P, V, V.valeur, [...voulues, id]));
+  }
+  return effets.get(id);
 }
 
 // --- Affichage ---
-function voirVue(v) { document.body.dataset.vue = v; document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.vue === v)); if (v !== 'carte') { $('main').scrollTop = 0; scrollTo(0, 0); } }
+const mobile = matchMedia('(max-width:740px)');
+function voirVue(v, histoire = true) {
+  if (v !== 'bornes' && remplace) { remplace = null; if (T) { effets.clear(); afficherListe(); afficherCarte(); } }
+  if (document.body.dataset.vue === v) return;
+  document.body.dataset.vue = v;
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.vue === v));
+  if (histoire) history.pushState({ vue: v }, ''); // le bouton retour du téléphone revient à la vue précédente
+  if (v === 'carte') carte.invalidateSize(); else { $('main').scrollTop = 0; scrollTo(0, 0); }
+}
+mobile.addEventListener('change', () => { fermerFiche(); if (!mobile.matches && document.body.dataset.vue === 'carte') voirVue('trajet'); carte.invalidateSize(); cadrer(); }); // téléphone tourné : la carte passe à côté du panneau
+addEventListener('popstate', e => voirVue(e.state?.vue || 'trajet', false));
+
+let dernierDessin = '';
 function afficher() {
   if (!T) return;
-  majPrix();
-  if (remplace && !mon.includes(remplace)) remplace = null;
-  const r = evaluer(mon), ref = plans.find(p => p.nom === AUTO).r;
-  afficherMonTrajet(r, ref); afficherComparaison(ref); afficherListe(r); afficherReseaux(); afficherCarte();
+  const f = document.activeElement, cle = f?.dataset?.act && `[data-act="${f.dataset.act}"]${f.dataset.id ? `[data-id="${CSS.escape(f.dataset.id)}"]` : f.dataset.k ? `[data-k="${f.dataset.k}"]` : ''}`;
+  classer();
+  const r = evaluer(mon), a = ref();
+  afficherPlans(); afficherMonTrajet(r, a); limite = 20; afficherListe(); afficherReseaux(); afficherCarte();
+  if (cle && !f.isConnected) document.querySelector(cle)?.focus({ preventScroll: true }); // le clavier garde sa place
+  garder('choix', { mon, voulues, planChoisi, versions, courante, ecartees: [...ecartees], nomOuvert });
+}
+const icone = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const panneau = b => `<span class="panneau ${b.autoroute ? '' : 'hors'}">${b.autoroute ? 'Autoroute' : 'Hors autoroute'}</span>`;
+const prix2 = b => b.prix.toFixed(2).replace('.', ',');
+const etiquette = b => `<span class="etiquette ${b.autoroute ? '' : 'hors'} ${devine(b) ? 'flou' : ''}">${prix2(b)}</span>`;
+const kw = b => `${nb(b.kw)} kW${b.kwIncertain ? ' à vérifier' : ''}`;
+const detour = b => Math.round(b.detourMin) ? `détour ${duree(b.detourMin)}` : 'sans détour';
+const bilan = r => `${eur(total(r))}, ${duree(r.minutes)}`;
+function comparer(x, r) { // « 0,55 € de plus, 1 min de moins »
+  const e = Math.round((total(x) - total(r)) * 100) / 100, m = Math.round(x.minutes) - Math.round(r.minutes);
+  if (Math.abs(e) < .01 && !m) return 'Même prix, même durée';
+  return `${Math.abs(e) < .01 ? 'Même prix' : `<span class="nb ${e < 0 ? 'mieux' : ''}">${eur(Math.abs(e))} de ${e < 0 ? 'moins' : 'plus'}</span>`}, ${m ? `<span class="nb ${m < 0 ? 'mieux' : ''}">${duree(Math.abs(m))} de ${m < 0 ? 'moins' : 'plus'}</span>` : 'même durée'}`;
 }
 
-const panneau = b => `<span class="panneau ${b.autoroute ? '' : 'hors'}">${b.autoroute ? 'Autoroute' : 'Hors autoroute'}</span>`;
-const kw = b => `${nb(b.kw)} kW${b.kwIncertain ? ' à vérifier' : ''}`;
-const champPrix = b => `<div class="rang"><input class="prix" type="number" inputmode="decimal" step="0.01" min="0" max="2" value="${b.prix.toFixed(2)}" data-prix="${esc(b.id)}" aria-label="Prix au kWh, ${esc(b.nom)}"><span class="petit">€/kWh, ${esc(b.source)}</span></div>`;
-const ecart = (x, f) => Math.abs(x) < .005 ? '=' : signe(x, f);
+function afficherPlans() {
+  const L = [...plans.map(p => ({ nom: p.noms.join(', ').replace(/, (.)/g, (_, c) => ', ' + c.toLowerCase()), ids: p.ids, ici: courante < 0 && p.noms.includes(planChoisi) })), ...versions.map((v, i) => ({ nom: v.nom, ids: v.ids, i, ici: i === courante }))];
+  $('#plans').lignes = L;
+  $('#plans').innerHTML = L.map((l, k) => { const r = l.ids && evaluer(l.ids);
+    return `<button class="plan" data-act="prendre" data-k="${k}" aria-pressed="${l.ici}" ${l.ids ? '' : 'disabled'}><span>${esc(l.nom)}</span><span style="margin:0;color:inherit;font-weight:400;font-size:15px">${r ? `<b class="nb" style="display:block">${eur(total(r))}</b>${duree(r.minutes)}` : 'Impossible'}</span></button>`; }).join('');
+  const ici = $('#plans [aria-pressed=true]'), z = $('#plans');
+  if (ici && (ici.offsetLeft < z.scrollLeft || ici.offsetLeft + ici.offsetWidth > z.scrollLeft + z.clientWidth)) z.scrollLeft = ici.offsetLeft - z.offsetLeft - 16;
+}
 
 // Le ruban : batterie au fil des km, au-dessus de la route ; les arrêts hors autoroute empruntent une bretelle
-function ruban(r) {
-  const L = Math.max(280, $('#v-trajet').clientWidth), g = 18, x = km => g + km / T.km * (L - 2 * g), y = s => 100 - s * .78, R = 122;
-  let trace = `${x(0)},100 ${x(0)},${y(V.depart)}`, haut = '', bas = '', sorties = '';
-  const nb0 = (k, s, dy, txt = nb(s)) => `<text x="${k}" y="${y(s) + dy}">${txt}</text>`;
+function ruban(r, anime) {
+  const L = Math.max(280, $('main').clientWidth - 32), g = 18, x = km => g + km / T.km * (L - 2 * g), y = s => 100 - s * .78, R = 122;
+  let trace = `${x(0)},100 ${x(0)},${y(V.depart)}`, haut = '', arrets = '', libre = x(0) + 34;
+  const texte = (k, yy, t, c = '') => `<text class="${c}" x="${k}" y="${yy}">${t}</text>`;
   r.etapes.forEach((e, i) => {
     const k = x(e.borne.km), hors = !e.borne.autoroute, cy = hors ? 156 : R;
     trace += ` ${k},${y(e.arrivee)} ${k},${y(e.depart)}`;
-    haut += nb0(k, e.depart, -6);
-    if (hors) sorties += `<path class="r-sortie" d="M${k - 24},${R} C${k - 12},${R} ${k - 14},${cy} ${k},${cy} S${k + 12},${R} ${k + 24},${R}"/>`;
-    bas += `<circle cx="${k}" cy="${cy}" r="13" fill="var(--${hors ? 'vert' : 'bleu'})" stroke="#fff" stroke-width="2"/><text class="r-n" x="${k}" y="${cy + 5}">${i + 1}</text>`;
+    if (k > libre && k < x(T.km) - 34) { haut += texte(k, y(e.depart) - 6, nb(e.depart)); libre = k + 24; }
+    arrets += `<g class="r-stop" style="--k:${(e.borne.km / T.km).toFixed(2)}" data-act="fiche" data-id="${esc(e.borne.id)}">${hors ? `<path class="r-sortie" d="M${k - 24},${R} C${k - 12},${R} ${k - 14},${cy} ${k},${cy} S${k + 12},${R} ${k + 24},${R}"/>` : ''}<circle cx="${k}" cy="${cy}" r="13" fill="var(--${hors ? 'vert' : 'bleu'})" stroke="#fff" stroke-width="2"/>${texte(k, cy + 5, i + 1, 'r-n')}</g>`;
   });
   trace += ` ${x(T.km)},${y(r.arrivee)} ${x(T.km)},100`;
-  return `<svg id="ruban" viewBox="0 0 ${L} 176" role="img" aria-label="Batterie : départ à ${nb(V.depart)} %, ${r.etapes.map((e, i) => `arrêt ${i + 1} de ${nb(e.arrivee)} à ${nb(e.depart)} %`).join(', ')}, arrivée à ${nb(r.arrivee)} %">
+  return `<svg id="ruban" class="${anime ? 'roule' : ''}" viewBox="0 0 ${L} 176" role="img" aria-label="Batterie : départ à ${nb(V.depart)} %, ${r.etapes.map((e, i) => `arrêt ${i + 1} de ${nb(e.arrivee)} à ${nb(e.depart)} %, `).join('')}arrivée à ${nb(r.arrivee)} %">
     <polygon class="r-batt" points="${trace}"/><line class="r-seuil" x1="${g}" x2="${L - g}" y1="${y(V.mini)}" y2="${y(V.mini)}"/>
-    ${sorties}<line class="r-route" x1="${g}" x2="${L - g}" y1="${R}" y2="${R}"/><line class="r-axe" x1="${g}" x2="${L - g}" y1="${R}" y2="${R}"/>
-    ${nb0(x(0) + 6, V.depart, -6, nb(V.depart) + ' %')}${nb0(x(T.km) - 6, r.arrivee, -6, nb(r.arrivee) + ' %')}${haut}${bas}
-    <text class="g" x="${g - 12}" y="150" style="text-anchor:start">Départ</text><text class="g" x="${L - g + 12}" y="150" style="text-anchor:end">${nb(T.km)} km</text></svg>`;
+    <line class="r-route" x1="${g}" x2="${L - g}" y1="${R}" y2="${R}"/><line class="r-axe" x1="${g}" x2="${L - g}" y1="${R}" y2="${R}"/>
+    ${texte(x(0) + 6, y(V.depart) - 6, nb(V.depart) + ' %')}${haut}${texte(x(T.km) - 6, y(r.arrivee) - 6, nb(r.arrivee) + ' %')}${arrets}
+    <text class="g" x="${g - 6}" y="150" style="text-anchor:start">Départ</text><text class="g" x="${L - g + 6}" y="150" style="text-anchor:end">${nb(T.km)} km</text></svg>`;
 }
 
-function afficherMonTrajet(r, ref) {
-  let h = '';
-  if (r) {
-    h += `<div class="rang" style="gap:4px 22px;align-items:baseline"><span class="total nb">${eur(total(r))}</span><span class="total nb">${duree(r.minutes)}</span></div>
-      <p class="petit" style="margin-top:8px">Recharge ${eur(r.cout)}, ${T.peage ? `péage environ ${eur(T.peage.eur + r.frais)}` : 'péage non chiffré (service indisponible)'}</p>`;
-    if (ref) {
-      const e = total(ref) - total(r), m = Math.round(r.minutes) - Math.round(ref.minutes);
-      if (e > .5 && m > 0) h += `<p class="verdict">En sortant de l'autoroute, tu gagnes <b>${eur(e)}</b> pour <b>${duree(m)}</b> de plus. ${e / m * 60 >= V.valeur ? '<b class="mieux">Ça vaut le coup.</b>' : `Peu rentable : ${eur(e / m * 60)} par heure perdue.`}</p>`;
-      else if (e > .5) h += `<p class="verdict">Tu gagnes <b class="mieux">${eur(e)}</b> par rapport à l'autoroute, sans perdre de temps.</p>`;
-      else if (e < -.5 && m >= 0) h += `<p class="verdict">Rester sur l'autoroute serait moins cher de ${eur(-e)}${m ? ` et plus rapide de ${duree(m)}` : ''}.</p>`;
-    }
-    h += ruban(r);
-  } else {
-    const t = tronconImpossible(T, mon.map(parId), V);
-    h += `<h2>Il manque une borne</h2><p class="alerte" style="margin:8px 0 14px">${t ? `De ${esc(t.de.nom || T.a.nom)} à ${esc(t.a.nom || T.b.nom)}, il y a ${nb(t.km)} km et tu peux en faire ${nb(t.possible)}.` : 'Ces arrêts ne permettent pas de finir le trajet.'}</p><button class="action" data-act="completer" style="margin-bottom:16px">Compléter automatiquement</button>`;
+function verdict(r, a) {
+  if (!a) return 'Impossible sans quitter l\'autoroute : aucune combinaison de bornes ne suffit.';
+  const e = total(a) - total(r), m = Math.round(r.minutes) - Math.round(a.minutes);
+  if (plans.find(p => p.noms.includes(AUTO))?.cle === cleDe(mon)) {
+    const p = [plans[0], plans.find(p => p.noms.includes('Moins cher'))].find(p => p.ids && !p.noms.includes(AUTO)), c = p && evaluer(p.ids), gain = c ? total(r) - total(c) : 0, dm = c ? Math.round(c.minutes) - Math.round(r.minutes) : 0;
+    return gain > .5 ? `Tu restes sur l'autoroute. En sortir te ferait gagner <b>${eur(gain)}</b>${dm > 0 ? ` pour ${duree(dm)} de plus${gain / dm * 60 < V.valeur ? ', trop peu selon tes préférences' : ''}` : ''}.` : 'Tu restes sur l\'autoroute, et c\'est le bon choix : en sortir ne rapporte rien.';
   }
-  const etapes = r ? r.etapes : mon.map(parId).sort((a, b) => a.km - b.km).map(borne => ({ borne }));
-  h += etapes.map((e, i) => { const b = e.borne; return `<article class="arret"><div class="plaque ${b.autoroute ? '' : 'hors'}">${i + 1}</div><div>
-    <div class="bout"><h3>${esc(b.nom)}</h3>${e.kwh ? `<b class="nb">${eur(e.cout)}</b>` : ''}</div>
-    ${e.kwh ? `<div class="nb" style="white-space:normal">${nb(e.arrivee)} → ${nb(e.depart)} %, ${duree(e.charge)} pour ${nb(e.kwh, 1)} kWh</div>` : e.kwh === 0 ? '<div>Recharge inutile ici, tu peux enlever cet arrêt.</div>' : ''}
-    <div class="petit">${panneau(b)} ${esc(b.reseau)}, ${kw(b)}, km ${nb(b.km)}, détour ${nb(b.detourMin)} min</div>
-    ${champPrix(b)}
-    <div class="rang"><button data-act="remplacer" data-id="${esc(b.id)}">Remplacer</button><button data-act="enlever" data-id="${esc(b.id)}">Enlever</button><button class="lien" data-act="ecarter" data-id="${esc(b.id)}">Ne plus proposer</button></div></div></article>`; }).join('');
-  if (r && !etapes.length) h += '<p>Aucune recharge nécessaire sur ce trajet.</p>';
-  h += '<div class="rang" style="margin-top:6px">' + (r ? '<button class="action" data-act="enregistrer">Enregistrer</button><button data-act="partager">Copier le lien</button><button data-act="maps">Google Maps</button><button class="lien" data-act="garder">Garder pour comparer</button>' : '') +
-    (ecartees.size ? `<button class="lien" data-act="reintegrer">Remettre ${ecartees.size > 1 ? `les ${ecartees.size} bornes écartées` : 'la borne écartée'}</button>` : '') + '</div>';
+  if (e > .5 && m > 0) { const h = e / m * 60; return `En sortant de l'autoroute, tu gagnes <b>${eur(e)}</b> pour <b>${duree(m)}</b> de plus. ${h >= V.valeur ? '<b class="mieux nb">Ça vaut le coup.</b>' : `<b>Peu rentable :</b> ${eur(h / 6)} gagnés pour 10 min.`}`; }
+  if (e > .5) return `Tu gagnes <b class="mieux">${eur(e)}</b>${m < 0 ? ` et <b class="mieux">${duree(-m)}</b>` : ''} par rapport à l'autoroute${m < 0 ? '' : ', sans perdre de temps'}.`;
+  if (m < 0) return `Tu gagnes <b class="mieux">${duree(-m)}</b> par rapport à l'autoroute${e < -.5 ? `, pour ${eur(-e)} de plus` : ', au même prix'}.`;
+  return e < -.5 || m ? `Rester sur l'autoroute serait ${e < -.5 ? `moins cher de <b>${eur(-e)}</b>` : ''}${e < -.5 && m ? ' et ' : ''}${m ? `plus rapide de <b>${duree(m)}</b>` : ''}.` : 'Même prix et même durée que par l\'autoroute.';
+}
+function afficherMonTrajet(r, a) {
+  const dessin = cleDe(mon) + T.km, avant = dernierDessin; dernierDessin = r ? dessin : '';
+  let h = '';
+  if (r) h = `<p class="verdict">${verdict(r, a)}</p><p class="petit">Recharge ${eur(r.cout)}, ${T.peage ? `péage environ ${eur(T.peage.eur + r.frais)}` : 'péage non compris (service indisponible)'}</p>${ruban(r, avant !== dessin)}`;
+  else {
+    const t = tronconImpossible(T, mon.map(parId), V);
+    h = `<h2 style="margin-top:18px">Il manque une borne</h2><p style="margin:8px 0 14px">${t ? `De ${esc(t.de.titre || T.a.nom)} à ${esc(t.a.titre || T.b.nom)}, il y a ${nb(t.km)} km et ta batterie permet d'en faire ${nb(t.possible)}.` : 'Aucune combinaison de bornes ne permet de finir ce trajet avec ces réglages.'}</p><button class="action" data-act="completer" style="margin-bottom:16px;width:100%">Compléter le trajet</button>`;
+  }
+  const etapes = r ? r.etapes : dansOrdre(mon).map(borne => ({ borne }));
+  h += etapes.map((e, i) => { const b = e.borne; return `<article class="arret ${avant && avant !== dessin && !avant.includes(b.id) ? 'neuf' : ''}" data-borne="${esc(b.id)}"><div class="plaque ${b.autoroute ? '' : 'hors'}">${i + 1}</div><div>
+    <div class="bout"><h3>${esc(b.titre)}</h3>${e.kwh ? `<b class="nb">${eur(e.cout)}</b>` : ''}</div>
+    ${e.kwh ? `<div>${nb(e.arrivee)} → ${nb(e.depart)} % en ${duree(e.charge)}</div>` : e.kwh === 0 ? '<div>Pas besoin de recharger ici, tu peux retirer cet arrêt.</div>' : ''}
+    <div class="petit">${panneau(b)} ${detour(b)}, ${prix2(b)} €/kWh${devine(b) ? ' <b class="alerte">estimé</b>' : ''}</div>
+    <div class="rang"><button data-act="remplacer" data-id="${esc(b.id)}">Remplacer</button><button data-act="retirer" data-id="${esc(b.id)}">Retirer</button><button class="lien" data-act="fiche" data-id="${esc(b.id)}" aria-label="Détails et prix, ${esc(b.titre)}">Détails</button></div></div></article>`; }).join('');
+  if (r && !etapes.length) h += '<p style="padding:16px 0;border-top:1px solid var(--trait)">Ta batterie suffit : aucune recharge nécessaire.</p>';
+  if (r) h += `<div class="sorties"><button class="action" data-act="maps">${icone('gps')}<span>Ouvrir dans Google Maps</span></button><button data-act="enregistrer">${icone('garder')}<span>Enregistrer</span></button><button data-act="partager">${icone('lien')}<span>Partager</span></button></div>`;
+  h += `<div class="rang" style="margin-top:6px">${courante >= 0 ? `<button class="lien" data-act="oublier">Supprimer « ${esc(versions[courante].nom)} »</button>` : ''}${ecartees.size ? `<button class="lien" data-act="reintegrer">Reproposer ${ecartees.size > 1 ? `les ${ecartees.size} bornes retirées` : 'la borne retirée'}</button>` : ''}</div>`;
   $('#monTrajet').innerHTML = h;
 }
 
-function afficherComparaison(ref) {
-  const L = [...plans, ...variantes.map((v, i) => ({ nom: v.nom, r: evaluer(v.ids), i }))], moi = [...mon].sort().join();
-  $('#comparaison').lignes = L;
-  $('#comparaison').innerHTML = `<h2>Comparer</h2><p class="petit" style="margin-top:4px">Choisis un trajet pour l'afficher et le modifier.${ref ? ' Écarts par rapport à l\'autoroute seule.' : ''}</p>` + L.map((l, k) => {
-    if (!l.r) return `<div class="petit" style="padding:12px 0">${esc(l.nom)} : impossible avec ces bornes. ${l.i >= 0 ? `<button class="lien" data-act="oublier" data-i="${l.i}">Retirer</button>` : ''}</div>`;
-    const de = ref ? Math.round((total(l.r) - total(ref)) * 100) / 100 : 0, dm = ref ? Math.round(l.r.minutes) - Math.round(ref.minutes) : 0;
-    return `<button class="plan" data-act="prendre" data-k="${k}" aria-pressed="${[...idsDe(l.r)].sort().join() === moi}"><b>${esc(l.nom)}</b><b class="nb">${eur(total(l.r))}, ${duree(l.r.minutes)}</b>
-      <span class="petit">${l.r.etapes.map(e => esc(e.borne.reseau)).join(', ') || 'Aucun arrêt'}</span>${ref && l.r !== ref ? `<span class="nb petit ${de < -.5 ? 'mieux' : ''}">${ecart(de, eur)}, ${dm ? signe(dm, duree) : 'même durée'}</span>` : '<span></span>'}</button>${l.i >= 0 ? `<button class="lien" data-act="oublier" data-i="${l.i}">Retirer ${esc(l.nom)}</button>` : ''}`;
-  }).join('');
-}
-
-function afficherListe(r) {
-  $('#fTri').hidden = !!remplace;
-  let L = B.filter(b => !mon.includes(b.id) && !ecartees.has(b.id) && !reseauxExclus.has(b.reseau) && b.detourMin <= V.detourMax);
-  const lieu = $('#fLieu').value;
-  if (lieu) L = L.filter(b => b.autoroute === (lieu === 'auto'));
+function afficherListe() {
+  if (!T) return;
+  const r = evaluer(mon), lieu = $('[name=lieu]:checked').value, tri = remplace ? 'score' : $('#fTri').value;
+  let L = B.filter(b => !mon.includes(b.id) && visible(b) && (!lieu || b.autoroute === (lieu === 'auto')));
   if (remplace) {
-    const score = o => total(o.x) + o.x.minutes * V.valeur / 60;
-    L = L.map(b => ({ b, x: evaluer(mon.map(i => i === remplace ? b.id : i)) })).filter(o => o.x).sort((p, q) => score(p) - score(q));
-  } else {
-    const tri = $('#fTri').value;
-    L = L.sort((a, b) => a[tri] - b[tri] || a.km - b.km).map(b => ({ b }));
-  }
-  $('#titreListe').textContent = remplace ? `Remplacer ${parId(remplace).nom}` : `${L.length} bornes sur le trajet`;
-  $('#listeBornes').innerHTML = (remplace ? `<p class="petit">Écarts sur le trajet complet, meilleur choix d'abord.</p><button class="lien" data-act="annuler">Garder l'arrêt actuel</button>` : '') +
-    (L.map(({ b, x }) => `<article class="borne"><div class="bout"><h3>${esc(b.nom)}</h3><b class="nb">${x && r ? `${ecart(Math.round((total(x) - total(r)) * 100) / 100, eur)}, ${signe(Math.round(x.minutes) - Math.round(r.minutes), duree)}` : `+${nb(b.detourMin)} min`}</b></div>
-      <div class="petit">${panneau(b)} ${esc(b.reseau)}, ${b.n} × ${kw(b)}, km ${nb(b.km)}</div>${champPrix(b)}
-      <div class="rang"><button data-act="${remplace ? 'choisir' : 'ajouter'}" data-id="${esc(b.id)}">${remplace ? 'Choisir' : 'Ajouter'}</button><button class="lien" data-act="voir" data-id="${esc(b.id)}">Voir sur la carte</button>${b.perso ? `<button class="lien" data-act="supprimer" data-id="${esc(b.id)}">Supprimer</button>` : ''}</div></article>`).join('') || '<p>Aucune borne ne convient. Change le filtre, ou augmente le détour maximum dans les réglages.</p>');
+    const cout = b => { const x = effet(b.id); return x ? total(x) + x.minutes * V.valeur / 60 : Infinity; }, c = new Map(L.map(b => [b, cout(b)]));
+    L = L.filter(b => c.get(b) < Infinity).sort((a, b) => c.get(a) - c.get(b));
+  } else { const n = b => b.score === Infinity ? 1e9 : b.score; L.sort((a, b) => (tri === 'score' ? a.inutile - b.inutile || n(a) - n(b) : a[tri] - b[tri]) || a.score - b.score || a.km - b.km); }
+  $('#filtres').hidden = false; $('#trier').hidden = !!remplace;
+  $('#titreListe').textContent = remplace ? `Remplacer ${parId(remplace).titre}` : `${L.length} borne${L.length > 1 ? 's' : ''} à portée`;
+  $('#aideListe').innerHTML = remplace ? `Les autres arrêts ne bougent pas. Meilleur choix d'abord. <button class="lien" data-act="annuler" style="display:block;margin-left:-8px">Garder l'arrêt actuel</button>` : `Choisis une borne : le trajet se réorganise autour. L'étiquette donne le prix au kWh, en contour quand il est estimé.`;
+  $('#listeBornes').innerHTML = L.slice(0, limite).map(b => { const x = effet(b.id);
+    return `<article class="borne" data-borne="${esc(b.id)}"><button class="detail" data-act="fiche" data-id="${esc(b.id)}">${etiquette(b)}<span><h3>${esc(b.titre)}</h3>
+      <span class="effet" style="display:block">${!x ? 'Ne convient pas à ce trajet' : b.inutile && !remplace ? 'Pas besoin de recharger ici' : r ? comparer(x, r) : bilan(x)}</span><span class="petit" style="display:block">Km ${nb(b.km)}, ${detour(b)}, <span class="nb">${b.n} × ${kw(b)}</span></span></span></button>
+      ${x ? `<button data-act="choisir" data-id="${esc(b.id)}" aria-label="Choisir ${esc(b.titre)}">Choisir</button>` : ''}</article>`; }).join('') +
+    (L.length > limite ? `<button data-act="plus" style="width:100%;margin-top:12px">Afficher ${Math.min(20, L.length - limite)} bornes de plus</button>` : '') +
+    (L.length ? '' : `<p class="vide">Aucune borne ne convient ici. ${lieu ? 'Affiche « Toutes »' : 'Augmente le détour maximum'} ou réactive un réseau dans les réglages.</p>`) +
+    (remplace ? '' : '<div class="vide" style="margin-top:12px"><p class="petit" style="margin-bottom:8px">Il manque une borne que tu connais ?</p><button data-act="viser">L\'ajouter sur la carte</button></div>');
 }
 
 function afficherReseaux() {
   const g = {}; B.forEach(b => (g[b.reseau] ??= []).push(b));
-  $('#reseaux').innerHTML = Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([n, l]) => `<div class="reseau"><label><input type="checkbox" data-reseau="${esc(n)}" ${reseauxExclus.has(n) ? '' : 'checked'}> ${esc(n)}</label><span class="petit nb">${l.length}</span>
-    <input class="prix" type="number" inputmode="decimal" step="0.01" min="0" max="2" data-prix-reseau="${esc(n)}" aria-label="Prix ${esc(n)}" value="${prixReseau[n] ?? PRIX[n] ?? ''}" placeholder="?"></div>`).join('');
+  $('#reseaux').innerHTML = Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([n, l]) => `<div class="reseau"><label><input type="checkbox" data-reseau="${esc(n)}" ${reseauxExclus.has(n) ? '' : 'checked'}><span>${esc(n)} <span class="petit nb">${l.length}</span></span></label>
+    <input class="prix" inputmode="decimal" data-prix-reseau="${esc(n)}" aria-label="Prix au kWh, ${esc(n)}" value="${String(prixReseau[n] ?? PRIX[n] ?? '').replace('.', ',')}" placeholder="publié"></div>`).join('');
+}
+
+// Une seule fiche pour une borne, ouverte depuis le trajet, la liste ou la carte
+function fiche(id) {
+  const b = parId(id), i = dansOrdre(mon).indexOf(b), r = evaluer(mon), x = i < 0 && effet(id), d = $('#fiche'), qui = `data-id="${esc(id)}"`;
+  d.innerHTML = `<button class="rond fermer" data-act="fermer" aria-label="Fermer">${icone('fermer')}</button>
+    <h2 id="ficheTitre">${esc(b.titre)}</h2>${b.detail ? `<p class="petit" style="margin-top:2px;overflow-wrap:anywhere">${esc(b.detail)}</p>` : ''}
+    <p style="margin-top:10px">${panneau(b)} <span class="nb">${detour(b)}, km ${nb(b.km)}</span></p><p class="petit" style="margin-top:4px">${b.n} point${b.n > 1 ? 's' : ''} de charge, ${kw(b)}</p>
+    ${i >= 0 ? '' : `<p class="effet">${x ? `<b>${bilan(x)}</b><br><span class="petit" style="font-size:16px">${r ? comparer(x, r) + (remplace ? '' : ' que ton trajet actuel') : ''}</span>` : 'Un arrêt ici ne convient pas à ce trajet.'}</p>`}
+    <form class="tarif" ${i < 0 ? '' : 'style="margin-top:14px"'}><input id="fPrix" class="prix" inputmode="decimal" value="${prix2(b)}" aria-label="Prix au kWh" autocomplete="off"><span>€/kWh <span class="petit" style="display:block">${esc(b.source)}</span></span>
+      <label ${b.reseau === b.nom ? 'hidden' : ''}><input type="checkbox" id="fTout">Appliquer à tout ${esc(b.reseau)}</label><button ${qui} data-act="tarifer" type="submit" id="fOk" hidden style="grid-column:1/-1">Enregistrer ce prix</button></form>
+    <div class="gestes">${i >= 0 ? `<button data-act="remplacer" ${qui}>Remplacer</button><button data-act="retirer" ${qui}>Retirer</button>` : `${x ? `<button class="action" data-act="choisir" ${qui}>${remplace ? 'Choisir à la place' : 'M\'arrêter ici'}</button>` : ''}<button data-act="retirer" ${qui}>Ne plus proposer</button>`}
+      <button data-act="voir" ${qui}>Voir sur la carte</button>${b.perso ? `<button data-act="supprimer" ${qui}>Supprimer ma borne</button>` : ''}</div>`;
+  if (!d.open) mobile.matches ? d.showModal() : d.show();
+  $('#fPrix').oninput = $('#fTout').onchange = () => { $('#fPrix').setCustomValidity(''); $('#fOk').hidden = false; };
+  if (!mobile.matches) $('#ficheTitre').scrollIntoView({ block: 'nearest' });
+  eclairer(id);
 }
 
 // --- Carte ---
-const carte = L.map('carte', { zoomControl: false }).setView([46.6, 2.5], 6);
-L.control.zoom({ position: 'topright' }).addTo(carte);
-L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', { maxZoom: 18, attribution: '© IGN, © OpenStreetMap' }).addTo(carte);
-const cTrace = L.layerGroup().addTo(carte), cBornes = L.layerGroup().addTo(carte); let marques = {};
-const cle = L.control({ position: 'topleft' });
-cle.onAdd = () => { const d = L.DomUtil.create('div', 'cle'); d.innerHTML = '<span class="panneau">Autoroute</span> <span class="panneau hors">Hors autoroute</span><br>Zoome pour voir les prix'; return d; };
-cle.addTo(carte);
+const carte = L.map('carte', { zoomControl: false, zoomAnimation: !matchMedia('(prefers-reduced-motion:reduce)').matches }).setView([46.6, 2.5], 6);
+carte.attributionControl.setPrefix(false);
+L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', { maxZoom: 18, attribution: 'Leaflet, © IGN, © OpenStreetMap' }).addTo(carte);
+const cTrace = L.layerGroup().addTo(carte), cBornes = L.layerGroup().addTo(carte); let marques = {}, ligne = null;
+const boite = (position, html, classe) => { const c = L.control({ position }); c.onAdd = () => { const d = L.DomUtil.create('div', classe); d.innerHTML = html; L.DomEvent.disableClickPropagation(d); return d; }; return c.addTo(carte); };
+boite(mobile.matches ? 'topleft' : 'bottomleft', `<span class="panneau">Autoroute</span><span class="panneau hors">Hors autoroute</span><span>€/kWh</span>`, 'cle');
+L.control.zoom({ position: 'topright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(carte);
+boite('topright', `<a href="#" class="rec" role="button" data-act="cadrer" title="Voir tout le trajet" aria-label="Voir tout le trajet">${icone('cadrer')}</a>`, 'leaflet-bar');
+const cadrer = () => { if (ligne) carte.fitBounds(ligne.getBounds(), { padding: [44, 44], animate: false }); };
 
 function afficherCarte() {
   if (!T) return;
   cBornes.clearLayers(); marques = {};
-  const pres = carte.getZoom() >= 10, ordre = [...mon].sort((x, y) => parId(x).km - parId(y).km);
-  for (const b of B) {
-    const i = ordre.indexOf(b.id);
-    if (i < 0 && (ecartees.has(b.id) || reseauxExclus.has(b.reseau) || b.detourMin > V.detourMax)) continue;
-    const c = `repere ${b.autoroute ? '' : 'hors'}`, prix = b.source.startsWith('inconnu') ? '?' : b.prix.toFixed(2).replace('.', ',');
-    const icone = i >= 0 ? L.divIcon({ className: c + ' mien', html: i + 1, iconSize: [36, 36] }) : pres ? L.divIcon({ className: c, html: prix, iconSize: [42, 24] }) : L.divIcon({ className: c, iconSize: [13, 13] });
-    marques[b.id] = L.marker([b.lat, b.lon], { icon: icone, zIndexOffset: i >= 0 ? 1000 : 0, title: b.nom }).addTo(cBornes).bindPopup(() => `<b>${esc(b.nom)}</b><br>${esc(b.reseau)}, ${b.n} × ${kw(b)}<br>${b.prix.toFixed(2).replace('.', ',')} €/kWh, ${esc(b.source)}<br>${panneau(b)} détour ${nb(b.detourMin)} min<div class="rang" style="margin-top:8px"><button data-act="${i >= 0 ? 'enlever' : remplace ? 'choisir' : 'ajouter'}" data-id="${esc(b.id)}">${i >= 0 ? 'Enlever' : remplace ? 'Choisir' : 'Ajouter'}</button></div>`);
+  const ordre = dansOrdre(mon), poses = [], z = carte.getZoom();
+  const place = b => { const p = carte.project([b.lat, b.lon], z); if (poses.some(q => Math.abs(p.x - q.x) < 52 && Math.abs(p.y - q.y) < 32)) return false; poses.push(p); return true; };
+  // Les prix s'affichent tant qu'ils ne se chevauchent pas, les meilleures bornes d'abord ; les autres restent des points
+  for (const b of [...ordre, ...B.filter(b => !mon.includes(b.id) && visible(b)).sort((x, y) => x.inutile - y.inutile || (x.score === y.score ? 0 : x.score - y.score))]) {
+    const i = ordre.indexOf(b), hors = b.autoroute ? '' : 'hors', gros = i >= 0 ? place(b) || true : !b.inutile && place(b);
+    const html = i >= 0 ? `<div class="plaque ${hors}">${i + 1}</div>` : gros ? etiquette(b) : '<div class="point"></div>';
+    marques[b.id] = L.marker([b.lat, b.lon], { icon: L.divIcon({ className: `repere ${hors}`, html, iconSize: i >= 0 ? [44, 44] : gros ? [50, 34] : [26, 26] }), zIndexOffset: i >= 0 ? 2000 : gros ? 1000 : 0, title: b.titre, keyboard: false }).addTo(cBornes).on('click', () => fiche(b.id));
   }
 }
-let zoomPres = false;
-carte.on('zoomend', () => { const p = carte.getZoom() >= 10; if (p !== zoomPres) { zoomPres = p; afficherCarte(); } });
+const eclairer = id => { document.querySelectorAll('.repere.survol').forEach(e => e.classList.remove('survol')); marques[id]?.getElement()?.classList.add('survol'); };
+carte.on('zoomend', afficherCarte);
+document.addEventListener('mouseover', e => { if (e.pointerType !== 'touch' && !mobile.matches && !$('#fiche').open) eclairer(e.target.closest?.('[data-borne]')?.dataset.borne); });
 
 let lieuAjout = null;
-carte.on('contextmenu', e => { if (!T) return message('Calcule d\'abord un trajet, puis ajoute ta borne.'); lieuAjout = e.latlng; $('#ajout').returnValue = ''; $('#ajout').showModal(); });
+carte.on('contextmenu', e => { if (!T) return dire('Calcule d\'abord un trajet, puis ajoute ta borne.'); lieuAjout = e.latlng; $('#ajout').returnValue = ''; $('#ajout').showModal(); });
 $('#ajout').addEventListener('close', async () => {
   if ($('#ajout').returnValue !== 'oui') return;
-  const f = $('#ajout form').elements, nom = f.nom.value.trim(), prix = +f.prix.value;
-  const b = { id: `perso@${Date.now()}`, lat: lieuAjout.lat, lon: lieuAjout.lng, reseau: reseau(nom), nom, adresse: '', kw: +f.kw.value, tarif: prix, n: 1, perso: true };
+  const f = $('#ajout form').elements, nom = f.nom.value.trim(), prix = nombre(f.prix.value);
+  const b = { id: `perso@${Date.now()}`, lat: lieuAjout.lat, lon: lieuAjout.lng, reseau: reseau(nom), nom, titre: nom, detail: 'Ajoutée par toi', adresse: '', kw: +f.kw.value, tarif: prix, n: 1, perso: true };
   try {
     const [pret] = await mesurerDetours(T, [b]);
-    if (!pret) return message('Borne non ajoutée : elle est à plus de 15 km du trajet.', true);
+    if (!pret) return dire('Borne non ajoutée : elle est à plus de 15 km du trajet.');
     prixBorne[b.id] = prix; garder('prixBorne', prixBorne); mesBornes.push(b); garder('mesBornes', mesBornes);
-    situer(pret); B.push(pret); calculerPlans(); afficher(); f.nom.value = '';
-    message(pret.detourMin > V.detourMax ? `Borne ajoutée, mais masquée : son détour de ${nb(pret.detourMin)} min dépasse ton maximum.` : `${nom} ajoutée.`);
-  } catch (x) { message(`Borne non ajoutée : ${x.message}`, true); }
+    situer(pret); B.push(pret); retenir(); recalculer(); afficher(); f.nom.value = '';
+    if (pret.detourMin > V.detourMax) dire(`${nom} est ajoutée mais masquée : son détour de ${nb(pret.detourMin)} min dépasse ton maximum.`); else { dire(`${nom} est ajoutée.`); fiche(b.id); }
+  } catch (x) { dire(`Borne non ajoutée : ${raison(x)}`); }
 });
 
-// --- Actions ---
-function message(t, erreur) { $('#etat').innerHTML = t ? `<p class="${erreur ? 'alerte' : ''}">${esc(t)}</p>` : ''; }
-const situer = b => { b.payant = !!T.peage && T.peage.payant(b.km); };
-const retour = () => voirVue('trajet');
+// --- Messages ---
+const nombre = t => { const x = parseFloat(String(t).replace(',', '.')); return x >= 0 && x <= 2 ? x : null; };
+const raison = x => x instanceof TypeError ? 'la connexion a échoué.' : x.message; // le navigateur parle anglais
+function message(t) { $('#etat').innerHTML = t ? `<p class="alerte">${esc(t)}</p>` : ''; }
+let minuteurBulle, retourArriere = null;
+function dire(t, defaire = null) { // confirmation passagère, avec retour en arrière si possible
+  clearTimeout(minuteurBulle); retourArriere = defaire;
+  $('#bulle p').textContent = t; $('#defaire').hidden = !defaire; $('#bulle').classList.add('la');
+  minuteurBulle = setTimeout(taire, defaire ? 9000 : 5000);
+}
+function taire() { if ($('#bulle').matches(':hover,:focus-within')) return minuteurBulle = setTimeout(taire, 2000); $('#bulle').classList.remove('la'); $('#defaire').hidden = true; }
+$('#defaire').addEventListener('click', () => { const f = retourArriere; $('#defaire').blur(); $('#bulle').classList.remove('la'); $('#defaire').hidden = true; f?.(); });
+const situer = b => { b.payant = !!T.peage && T.peage.zones.some(([a, z]) => b.km > a - 1 && b.km < z + 1); };
 
 // --- Mes trajets ---
-const trajets = lire('trajets', []);
-let nomOuvert = '';
-// Propres au trajet. Les autres réglages (voiture, arbitrage) restent ceux de l'appareil, sauf lien ouvert sur un appareil neuf.
+// Propres au trajet. Les autres réglages (voiture, préférences) restent ceux de l'appareil, sauf lien ouvert sur un appareil neuf.
 const DU_TRAJET = ['depart', 'arrivee', 'froid'];
 function resumer(tous) {
-  const f = lire('form2', {}), garde = tous ? Object.keys(f).filter(k => !['de', 'vers'].includes(k)) : DU_TRAJET, { nom, lat, lon } = T.b;
-  return { nom: nomOuvert || `${T.a.nom} → ${T.b.nom}`, a: { nom: T.a.nom, lat: T.a.lat, lon: T.a.lon }, b: { nom, lat, lon }, reglages: Object.fromEntries(garde.map(k => [k, f[k]])),
-    arrets: mon.map(parId).sort((x, y) => x.km - y.km).map(b => ({ nom: b.nom.slice(0, 120), lat: b.lat, lon: b.lon, id: b.id, reseau: b.reseau, kw: b.kw, ...(b.source.startsWith('ton prix') ? { prix: b.prix } : {}), ...(b.perso ? { perso: true } : {}) })) };
+  const f = lire('form2', {}), garde = tous ? Object.keys(f).filter(k => !['de', 'vers'].includes(k)) : DU_TRAJET, lieu = ({ nom, lat, lon }) => ({ nom, lat, lon });
+  return { nom: nomOuvert || `${T.a.nom} → ${T.b.nom}`, a: lieu(T.a), b: lieu(T.b), reglages: Object.fromEntries(garde.map(k => [k, f[k]])),
+    arrets: dansOrdre(mon).map(b => ({ nom: b.titre.slice(0, 120), lat: b.lat, lon: b.lon, id: b.id, reseau: b.reseau, kw: b.kw, ...(b.source.startsWith('ton prix') ? { prix: b.prix } : {}), ...(b.perso ? { perso: true } : {}) })) };
 }
 async function ouvrir(t, neuf) {
   const f = $('#form').elements;
   f.de.value = t.a.nom; f.vers.value = t.b.nom; f.de.lieu = t.a; f.vers.lieu = t.b;
   if (t.a.nom === 'Ma position') maPosition = t.a;
-  for (const [k, v] of Object.entries(t.reglages)) if ((neuf || DU_TRAJET.includes(k)) && f[k] && f[k].type !== 'submit') f[k].type === 'checkbox' ? f[k].checked = v === true : f[k].value = +v;
-  for (const x of t.arrets) {
-    if (x.perso && !mesBornes.some(b => b.id === x.id)) { mesBornes.push({ id: x.id, lat: x.lat, lon: x.lon, reseau: x.reseau, nom: x.nom, adresse: '', kw: x.kw, tarif: x.prix ?? null, n: 1, perso: true }); garder('mesBornes', mesBornes); }
-  }
+  for (const [k, v] of Object.entries(t.reglages)) if ((neuf || DU_TRAJET.includes(k)) && f[k]?.type && f[k].type !== 'submit') f[k].type === 'checkbox' ? f[k].checked = v === true : f[k].value = +v;
+  montrerCurseurs();
+  for (const x of t.arrets) if (x.perso && !mesBornes.some(b => b.id === x.id)) { mesBornes.push({ id: x.id, lat: x.lat, lon: x.lon, reseau: x.reseau, nom: x.nom, titre: x.nom, detail: 'Ajoutée par toi', adresse: '', kw: x.kw, tarif: x.prix ?? null, n: 1, perso: true }); garder('mesBornes', mesBornes); }
   await calculer(t);
 }
 function afficherTrajets() {
-  $('#mesTrajets').innerHTML = trajets.length ? '<h2>Mes trajets</h2>' + trajets.map((t, i) => `<div class="garde"><button class="plan" data-act="ouvrir" data-i="${i}"><b>${esc(t.nom)}</b><b class="nb">${esc(t.total)}</b><span class="petit">${t.arrets.map(x => esc(x.reseau)).join(', ') || 'Aucun arrêt'}</span><span class="petit nb">${esc(t.date)}</span></button><button class="lien" data-act="effacer" data-i="${i}" aria-label="Supprimer ${esc(t.nom)}">Supprimer</button></div>`).join('') : '';
+  $('#mesTrajets').innerHTML = trajets.length ? '<h2 class="bloc" style="margin-bottom:12px">Mes trajets</h2>' + trajets.map((t, i) => `<div class="garde"><button data-act="ouvrir" data-i="${i}"><span class="bout"><b>${esc(t.nom)}</b><b class="nb">${esc(t.total)}</b></span><span class="petit" style="display:block">${t.arrets.map(x => esc(x.reseau)).join(', ') || 'Aucun arrêt'}, enregistré le ${esc(t.date)}</span></button><button class="rond" data-act="effacer" data-i="${i}" aria-label="Supprimer ${esc(t.nom)}" title="Supprimer">${icone('supprimer')}</button></div>`).join('')
+    : document.body.classList.contains('calcule') ? '' : '<p class="petit">Indique ton départ et ton arrivée. Tu verras quelles bornes choisir, ce que coûte le trajet entier avec les péages, et ce que tu gagnes à sortir de l\'autoroute.</p>';
 }
+$('#nommer').addEventListener('close', () => {
+  if ($('#nommer').returnValue !== 'oui') return;
+  const t = resumer(), nom = $('#nommer [name=nom]').value.trim(), avant = [...trajets], i = trajets.findIndex(x => x.nom === nom); if (!nom) return;
+  t.nom = nomOuvert = nom; t.total = bilan(evaluer(mon)); t.date = new Date().toLocaleDateString('fr-FR');
+  if (i >= 0) trajets.splice(i, 1);
+  trajets.unshift(t); garder('trajets', trajets); afficherTrajets(); $('#titre').textContent = nom; afficher();
+  dire(i >= 0 ? `« ${nom} » est mis à jour.` : `« ${nom} » est enregistré dans Mes trajets.`, () => { trajets.splice(0, Infinity, ...avant); garder('trajets', trajets); afficherTrajets(); });
+});
 
+// Retour false : rien à redessiner. Retour texte : confirmation avec « Annuler ».
+const instantane = () => { const c = structuredClone({ mon, voulues, planChoisi, versions, courante, remplace, ecartees }); return () => { ({ mon, voulues, planChoisi, versions, courante, remplace, ecartees } = c); calculerPlans(); afficher(); }; };
+const bilanActuel = () => { const r = evaluer(mon); return r ? ` ${bilan(r)}.` : ' Il manque maintenant une borne.'; };
+const fermerFiche = () => $('#fiche').open && $('#fiche').close();
 const actions = {
-  enregistrer: () => {
-    const t = resumer(), nom = prompt('Nom du trajet (le même nom remplace l\'ancien)', t.nom)?.trim(); if (!nom) return false;
-    const r = evaluer(mon), i = trajets.findIndex(x => x.nom === nom);
-    t.nom = nomOuvert = nom; t.total = `${eur(total(r))}, ${duree(r.minutes)}`; t.date = new Date().toLocaleDateString('fr-FR');
-    if (i >= 0) trajets.splice(i, 1);
-    trajets.unshift(t); garder('trajets', trajets); afficherTrajets(); message(`« ${nom} » enregistré dans Mes trajets.`); return false;
+  fiche: d => { fiche(d.id); return false; },
+  fermer: () => { fermerFiche(); return false; },
+  prendre: d => {
+    const l = $('#plans').lignes[d.k]; remplace = null;
+    if (l.i >= 0) { courante = l.i; ({ ids: mon, voulues } = versions[l.i]); } else { courante = -1; mon = l.ids; voulues = []; planChoisi = plans[d.k].noms[0]; }
   },
+  oublier: () => { const [v] = versions.splice(courante, 1); courante = -1; voulues = []; recalculer(); return `${v.nom} est supprimé.`; },
+  choisir: d => {
+    const b = parId(d.id), x = effet(d.id), ancien = remplace; ecartees.delete(d.id);
+    changer(ancien ? mon.map(i => i === ancien ? d.id : i) : idsDe(x), [...voulues.filter(i => i !== ancien), d.id]);
+    fermerFiche(); if (document.body.dataset.vue === 'bornes') voirVue('trajet');
+    return `Arrêt à ${b.titre}.${bilanActuel()}`;
+  },
+  retirer: d => {
+    const b = parId(d.id), dedans = mon.includes(d.id), reste = voulues.filter(i => i !== d.id); fermerFiche();
+    ecartees.add(d.id); const v0 = voulues; voulues = reste; calculerPlans();
+    if (!dedans) return `${b.titre} n'est plus proposée.`;
+    B.forEach(c => c.score = 0); const r = optimiser(T, candidates(), V, V.valeur, reste);
+    if (!r) { ecartees.delete(d.id); voulues = v0; calculerPlans(); dire(`Impossible sans ${b.titre} : aucune autre borne ne permet de finir. Augmente le détour maximum dans les réglages.`); return; }
+    changer(idsDe(r), reste); return `${b.titre} est retirée.${bilanActuel()}`;
+  },
+  reintegrer: () => { ecartees.clear(); recalculer(); return 'Toutes les bornes sont de nouveau proposées.'; },
+  remplacer: d => { fermerFiche(); voirVue('bornes'); remplace = d.id; $('main').scrollTop = 0; scrollTo(0, 0); },
+  annuler: () => { remplace = null; voirVue('trajet'); },
+  completer: () => { const r = optimiser(T, [...new Set([...candidates(), ...mon.map(parId)])], V, V.valeur, mon); if (!r) { dire('Aucune combinaison ne passe. Augmente le détour maximum ou réactive des réseaux.'); return; } changer(idsDe(r), [...mon]); return `Trajet complété.${bilanActuel()}`; },
+  tarifer: d => {
+    const b = parId(d.id), p = nombre($('#fPrix').value); if (p == null) { $('#fPrix').setCustomValidity('Un prix entre 0 et 2 €, par exemple 0,39'); $('#fPrix').reportValidity(); return false; }
+    if ($('#fTout').checked) { prixReseau[b.reseau] = p; delete prixBorne[b.id]; } else prixBorne[b.id] = p;
+    const tout = $('#fTout').checked; garder('prixReseau', prixReseau); garder('prixBorne', prixBorne); recalculer(); afficher(); mobile.matches ? fermerFiche() : fiche(b.id);
+    dire(`Prix enregistré${tout ? ` pour tout ${b.reseau}` : ''}.${bilanActuel()}`); return false;
+  },
+  plus: () => { limite += 20; afficherListe(); return false; },
+  viser: () => { voirVue('carte'); dire(mobile.matches ? 'Appuie longuement sur la carte, à l\'endroit de la borne.' : 'Fais un clic droit sur la carte, à l\'endroit de la borne.'); return false; },
+  cadrer: () => { cadrer(); return false; },
+  voir: d => { const b = parId(d.id); fermerFiche(); if (mobile.matches) voirVue('carte'); carte.setView([b.lat, b.lon], 14, { animate: false }); eclairer(d.id); return false; },
+  supprimer: d => { const i = mesBornes.findIndex(b => b.id === d.id), nom = parId(d.id).titre; fermerFiche(); if (i >= 0) mesBornes.splice(i, 1); garder('mesBornes', mesBornes); B = B.filter(b => b.id !== d.id); retenir(); mon = mon.filter(i => i !== d.id); voulues = voulues.filter(i => i !== d.id); versions = versions.filter(v => !v.ids.includes(d.id)); courante = -1; recalculer(); dire(`${nom} est supprimée.`); },
+  enregistrer: () => { $('#nommer [name=nom]').value = resumer().nom; $('#nommer').returnValue = ''; $('#nommer').showModal(); $('#nommer [name=nom]').select(); return false; },
   ouvrir: d => { ouvrir(trajets[d.i]); return false; },
-  effacer: d => { if (confirm(`Supprimer « ${trajets[d.i].nom} » ?`)) { trajets.splice(d.i, 1); garder('trajets', trajets); afficherTrajets(); } return false; },
+  effacer: d => { const [t] = trajets.splice(d.i, 1), remettre = () => { trajets.splice(d.i, 0, t); garder('trajets', trajets); afficherTrajets(); }; garder('trajets', trajets); afficherTrajets(); dire(`« ${t.nom} » est supprimé.`, remettre); return false; },
   partager: () => {
     const t = resumer(true), url = location.href.split('#')[0] + '#t=' + encoderTrajet(t);
     if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: t.nom, url }).catch(() => {});
-    else navigator.clipboard.writeText(url).then(() => message('Lien copié. Il contient ton départ, ton arrivée et tes arrêts.'), () => prompt('Copie ce lien', url));
+    else navigator.clipboard.writeText(url).then(() => dire('Lien copié. Il contient ton départ, ton arrivée et tes arrêts.'), () => prompt('Copie ce lien', url));
     return false;
   },
-  prendre: d => { const l = $('#comparaison').lignes[d.k]; mon = l.i >= 0 ? [...variantes[l.i].ids] : idsDe(l.r); remplace = null; retour(); },
-  garder: () => { variantes.push({ nom: `Variante ${(variantes.n = (variantes.n || 0) + 1)}`, ids: [...mon] }); message(`Trajet gardé sous « ${variantes.at(-1).nom} », en bas de la comparaison.`); },
-  oublier: d => { variantes.splice(d.i, 1); },
-  ajouter: d => { if (!mon.includes(d.id)) mon.push(d.id); retour(); },
-  enlever: d => { mon = mon.filter(i => i !== d.id); retour(); },
-  ecarter: d => { ecartees.add(d.id); mon = mon.filter(i => i !== d.id); calculerPlans(); },
-  reintegrer: () => { ecartees.clear(); calculerPlans(); },
-  remplacer: d => { remplace = d.id; voirVue('bornes'); },
-  annuler: () => { remplace = null; retour(); },
-  choisir: d => { mon = mon.map(i => i === remplace ? d.id : i); remplace = null; retour(); },
-  completer: () => { const r = optimiser(T, [...new Set([...proposables(), ...mon.map(parId)])], V, V.valeur, mon); r ? mon = idsDe(r) : message('Aucune combinaison ne passe. Augmente le détour maximum ou réactive des réseaux.', true); },
-  voir: d => { const b = parId(d.id); if (matchMedia('(max-width:820px)').matches) voirVue('carte'); carte.setView([b.lat, b.lon], 14, { animate: false }); marques[d.id]?.openPopup(); return false; },
-  supprimer: d => { const i = mesBornes.findIndex(b => b.id === d.id); if (i >= 0) mesBornes.splice(i, 1); garder('mesBornes', mesBornes); B = B.filter(b => b.id !== d.id); mon = mon.filter(i => i !== d.id); variantes = variantes.filter(v => !v.ids.includes(d.id)); calculerPlans(); },
-  maps: () => { const p = x => `${x.lat},${x.lon}`; open('https://www.google.com/maps/dir/?' + new URLSearchParams({ api: 1, travelmode: 'driving', origin: p(T.a), destination: p(T.b), waypoints: mon.map(parId).sort((a, b) => a.km - b.km).map(p).join('|') }), '_blank', 'noopener'); return false; },
+  maps: () => { const p = x => `${x.lat},${x.lon}`; open('https://www.google.com/maps/dir/?' + new URLSearchParams({ api: 1, travelmode: 'driving', origin: p(T.a), destination: p(T.b), waypoints: dansOrdre(mon).map(p).join('|') }), '_blank', 'noopener'); return false; },
 };
 document.addEventListener('click', e => {
   const v = e.target.closest('nav button'); if (v) return voirVue(v.dataset.vue);
+  if (e.target.matches('dialog')) { const c = e.target.getBoundingClientRect(); if (e.clientY < c.top || e.clientY > c.bottom || e.clientX < c.left || e.clientX > c.right) return e.target.close(); } // toucher à côté ferme
   const b = e.target.closest('[data-act]'); if (!b) return;
-  message(''); if (actions[b.dataset.act](b.dataset) !== false) afficher();
+  e.preventDefault(); const annuler = T && instantane(), res = actions[b.dataset.act](b.dataset);
+  if (res !== false) { afficher(); if (res) dire(res, annuler); }
 });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !mobile.matches) fermerFiche(); });
 document.addEventListener('change', e => {
-  const d = e.target.dataset, v = e.target.value;
-  const poser = (o, k, nom) => { if (v === '') delete o[k]; else if (+v >= 0 && +v <= 2) o[k] = +v; garder(nom, o); };
-  if (d.prix) poser(prixBorne, d.prix, 'prixBorne');
-  else if (d.prixReseau) poser(prixReseau, d.prixReseau, 'prixReseau');
-  else if (d.reseau) { e.target.checked ? reseauxExclus.delete(d.reseau) : reseauxExclus.add(d.reseau); garder('reseauxExclus', [...reseauxExclus]); }
-  else if (e.target.id === 'fLieu' || e.target.id === 'fTri') return afficher();
-  else return;
-  if (T) { calculerPlans(); afficher(); }
+  const c = e.target, d = c.dataset;
+  if (d.prixReseau) {
+    const p = nombre(c.value); if (c.value.trim() && p == null) { dire('Entre un prix entre 0 et 2 €, par exemple 0,39.'); return c.focus(); }
+    p == null ? delete prixReseau[d.prixReseau] : prixReseau[d.prixReseau] = p; garder('prixReseau', prixReseau);
+  } else if (d.reseau) { c.checked ? reseauxExclus.delete(d.reseau) : reseauxExclus.add(d.reseau); garder('reseauxExclus', [...reseauxExclus]); }
+  else if (c.name === 'lieu' || c.id === 'fTri') { limite = 20; return afficherListe(); }
+  else if (c.form !== $('#form') || c.closest('header')) return;
+  else { if (!c.reportValidity()) return; if (!T) return; if (c.name === 'kwMin') return calculer(); lireForm(); }
+  if (T) { recalculer(); afficher(); dire(`Trajet recalculé.${bilanActuel()}`); }
 });
-addEventListener('resize', () => { clearTimeout(addEventListener.t); addEventListener.t = setTimeout(afficher, 200); });
-$('#modifier').addEventListener('click', () => { document.body.classList.add('edite'); $('#de').focus(); });
+function montrerCurseurs() {
+  document.querySelectorAll('input[type=range]').forEach(c => { c.style.setProperty('--p', `${(c.value - c.min) / (c.max - c.min) * 100}%`); c.closest('label').querySelector('output').textContent = nb(c.value / (c.dataset.diviseur || 1)) + c.dataset.unite; });
+}
+document.addEventListener('input', e => { if (e.target.type === 'range') montrerCurseurs(); });
+let largeur = innerWidth; // sur téléphone, la barre d'adresse change la hauteur sans arrêt : seule la largeur compte
+addEventListener('resize', () => { if (innerWidth === largeur) return; largeur = innerWidth; if (T) { fermerFiche(); afficherMonTrajet(evaluer(mon), ref()); } });
+
+// --- Saisie du trajet ---
+$('#modifier').addEventListener('click', () => { tour++; finAttente(); document.body.classList.add('edite'); voirVue('trajet'); });
+$('#fermer').addEventListener('click', () => { document.body.classList.remove('edite'); message(''); });
+$('#inverser').addEventListener('click', () => { const a = $('#de'), b = $('#vers'); [a.value, b.value, a.lieu, b.lieu] = [b.value, a.value, b.lieu, a.lieu]; });
 for (const champ of [$('#de'), $('#vers')]) {
-  const ul = champ.nextElementSibling; let L = [], actif = -1, minuteur, tour = 0;
-  const fermer = () => { clearTimeout(minuteur); tour++; ul.hidden = true; actif = -1; champ.setAttribute('aria-expanded', false); champ.removeAttribute('aria-activedescendant'); };
-  const choisir = i => { champ.lieu = L[i]; champ.value = L[i].nom; fermer(); };
+  const ul = champ.nextElementSibling; let L = [], actif = -1, minuteur, essai = 0;
+  const fermer = () => { clearTimeout(minuteur); essai++; ul.hidden = true; actif = -1; champ.setAttribute('aria-expanded', false); champ.removeAttribute('aria-activedescendant'); };
+  const choisir = i => { champ.lieu = L[i]; champ.value = L[i].nom; fermer(); if (champ.id === 'de' && !$('#vers').value) $('#vers').focus(); };
   const viser = i => { actif = i; [...ul.children].forEach((li, k) => li.setAttribute('aria-selected', k === i)); champ.setAttribute('aria-activedescendant', ul.children[i].id); };
+  champ.addEventListener('focus', () => champ.select());
   champ.addEventListener('input', () => {
-    clearTimeout(minuteur); const q = champ.value.trim(), moi = ++tour;
+    clearTimeout(minuteur); const q = champ.value.trim(), moi = ++essai;
     if (q.length < 3) return fermer();
     minuteur = setTimeout(async () => {
       const res = await chercher(q, 5).catch(() => []); // sans suggestion, la saisie libre marche quand même
-      if (moi !== tour) return; // l'utilisateur a continué à taper
+      if (moi !== essai) return; // l'utilisateur a continué à taper
       L = res; if (!L.length) return fermer();
       ul.innerHTML = L.map((l, i) => `<li role="option" id="${ul.id}-${i}" data-i="${i}">${esc(l.nom)}<small>${esc(l.detail)}</small></li>`).join('');
       ul.hidden = false; actif = -1; champ.setAttribute('aria-expanded', true);
@@ -623,58 +886,82 @@ for (const champ of [$('#de'), $('#vers')]) {
 }
 let maPosition = null;
 $('#ici').addEventListener('click', () => {
-  if (!navigator.geolocation) return message('Ce navigateur ne donne pas ta position. Saisis une adresse.', true);
-  message('Recherche de ta position…');
-  navigator.geolocation.getCurrentPosition(p => { maPosition = { nom: 'Ma position', lat: p.coords.latitude, lon: p.coords.longitude }; $('#de').value = 'Ma position'; message(''); },
-    () => message('Position refusée ou introuvable. Saisis une adresse.', true), { enableHighAccuracy: true, timeout: 15000 });
+  if (!navigator.geolocation) return message('Ce navigateur ne donne pas ta position. Saisis une adresse.');
+  dire('Recherche de ta position…');
+  navigator.geolocation.getCurrentPosition(p => { maPosition = { nom: 'Ma position', lat: p.coords.latitude, lon: p.coords.longitude }; $('#de').value = 'Ma position'; message(''); dire('Position trouvée.'); },
+    () => { dire('Position refusée ou introuvable. Saisis une adresse.'); }, { enableHighAccuracy: true, timeout: 15000 });
 });
 
+// --- Calcul ---
+let tour = 0;
+function etape(t, fait) { $('#attente').hidden = false; document.body.classList.add('charge'); $('#etape').textContent = t; $('.piste i').style.setProperty('--fait', fait); }
+function finAttente() { $('#attente').hidden = true; document.body.classList.remove('charge'); $('#go').disabled = false; }
 // Sans argument : adresses du formulaire et trajet conseillé. Avec un trajet enregistré : ses lieux et ses arrêts.
 async function calculer(garde) {
-  lireForm(); document.body.classList.remove('edite'); voirVue('trajet');
-  $('#go').disabled = true;
+  if (!$('#form').reportValidity()) return;
+  const moi = ++tour, perime = () => { if (moi !== tour) throw 'perime'; };
+  lireForm(); message(''); fermerFiche(); voirVue('trajet');
+  const cle = JSON.stringify([V.de, V.vers, V.kwMin]);
+  if (!garde && T?.cle === cle && V.de !== 'Ma position') { document.body.classList.remove('edite'); recalculer(); afficher(); return dire(`Trajet recalculé.${bilanActuel()}`); } // seule la batterie a changé
+  $('#titre').textContent = garde?.nom || `${V.de} → ${V.vers}`; $('#go').disabled = true;
   try {
-    message('Recherche de l\'itinéraire…');
-    if (!garde && V.de === 'Ma position' && !maPosition) throw new Error('appuie d\'abord sur « Ma position »');
-    const [a, b] = garde ? [garde.a, garde.b] : await Promise.all([V.de === 'Ma position' ? maPosition : adresse($('#de')), adresse($('#vers'))]);
-    const t = await itineraire(a, b);
-    message(`${a.nom} → ${b.nom}, ${nb(t.km)} km. Recherche des bornes et des péages…`);
+    etape('Recherche de l\'itinéraire', .04);
+    if (!garde && V.de === 'Ma position' && !maPosition) throw new Error('appuie d\'abord sur le bouton de position.');
+    const [a, b] = garde ? [garde.a, garde.b] : await Promise.all([V.de === 'Ma position' ? maPosition : adresse($('#de')), adresse($('#vers'))]); perime();
+    const t = await itineraire(a, b); perime();
+    etape(`${nb(t.km)} km. Recherche des bornes et des péages`, .2);
     const kwMin = Math.min(V.kwMin, ...(garde?.arrets || []).map(x => x.kw)); // un arrêt enregistré reste trouvable si le réglage a monté
-    const [sites, peage] = await Promise.all([chargerBornes(t, kwMin), mesurerPeage(t).catch(x => (console.warn('Péage :', x), null))]);
-    t.peage = peage;
-    const bornes = await mesurerDetours(t, sites, (i, n) => message(`Calcul des détours : ${i} bornes sur ${n}…`));
-    T = t; B = bornes; B.forEach(situer); variantes = []; ecartees.clear(); remplace = null; nomOuvert = garde?.nom || '';
+    const [sites, peage] = await Promise.all([chargerBornes(t, kwMin), mesurerPeage(t).catch(x => (console.warn('Péage :', x), null))]); perime();
+    t.peage = peage; t.cle = cle;
+    const bornes = await mesurerDetours(t, sites, (i, n) => { perime(); etape(`Mesure du détour vers ${n} bornes`, .4 + .6 * i / n); }); perime();
+    T = t; B = bornes; B.forEach(situer); mon = []; voulues = []; versions = []; courante = -1; ecartees.clear(); remplace = null; dernierDessin = ''; nomOuvert = garde?.nom || '';
     const perdus = [], retrouves = (garde?.arrets || []).map(x => {
       // le fichier national bouge un peu d'un mois à l'autre : à défaut du même identifiant, même réseau à moins de 300 m
-      const c = parId(x.id) || B.filter(b => b.reseau === x.reseau && dist(b, x) < .3).sort((p, q) => dist(p, x) - dist(q, x))[0];
+      const c = parId(x.id) || B.filter(b => x.reseau.startsWith(b.reseau) && dist(b, x) < .3).sort((p, q) => dist(p, x) - dist(q, x))[0];
       if (!c) { perdus.push(x.nom); return null; }
       if (x.prix != null && prixBorne[c.id] == null && prixReseau[c.reseau] == null) { prixBorne[c.id] = x.prix; garder('prixBorne', prixBorne); }
       return c.id;
     }).filter(Boolean);
     B = B.filter(b => b.kw >= V.kwMin || retrouves.includes(b.id));
-    calculerPlans(); mon = garde ? [...new Set(retrouves)] : plans[0].r ? idsDe(plans[0].r) : [];
-    cTrace.clearLayers();
-    const ligne = L.polyline(t.pts.map(p => [p.lat, p.lon]), { color: '#0b4aa2', weight: 5, opacity: .8 }).addTo(cTrace);
-    carte.invalidateSize(); carte.fitBounds(ligne.getBounds(), { padding: [30, 30], animate: false });
+    calculerPlans(); planChoisi = plans[0].noms[0];
+    if (garde) { const ids = [...new Set(retrouves)]; changer(ids, ids); } else mon = plans[0].ids || [];
     $('#titre').textContent = nomOuvert || `${a.nom} → ${b.nom}`;
-    document.body.classList.add('calcule');
-    message(perdus.length ? `Introuvable dans les données actuelles : ${perdus.join(', ')}. Choisis un autre arrêt.` : '', true); afficher();
-  } catch (x) { console.error(x); if (T) document.body.classList.add('edite'); message(`Calcul interrompu : ${x.message}. Corrige ou réessaie dans un instant.`, true); }
-  finally { $('#go').disabled = false; }
+    finAttente(); montrerTrajet(); retenir();
+    if (perdus.length) message(`Introuvable dans les données actuelles : ${perdus.join(', ')}. Choisis un autre arrêt.`);
+  } catch (x) {
+    if (x === 'perime') return; // une autre recherche, ou « Modifier », a pris la suite
+    console.warn(x); finAttente(); if (T) document.body.classList.add('edite');
+    message(`Calcul interrompu : ${raison(x)} Corrige ou réessaie dans un instant.`);
+  }
 }
-$('#form').addEventListener('submit', e => { e.preventDefault(); calculer(); });
-$('#fermer').addEventListener('click', () => { document.body.classList.remove('edite'); message(''); });
+function montrerTrajet() {
+  cTrace.clearLayers(); const pts = T.pts.map(p => [p.lat, p.lon]);
+  L.polyline(pts, { color: '#fff', weight: 9, opacity: .9, interactive: false }).addTo(cTrace); ligne = L.polyline(pts, { color: '#0b4aa2', weight: 5, interactive: false }).addTo(cTrace);
+  document.body.classList.add('calcule'); document.body.classList.remove('edite'); carte.invalidateSize(); cadrer(); afficherTrajets(); afficher();
+}
+// Le dernier trajet reste sur l'appareil : rouvrir la page le réaffiche sans réseau ni attente
+const retenir = () => { try { garder('dernier', { le: Date.now(), T: { ...T, pts: T.pts.map(p => [+p.lat.toFixed(5), +p.lon.toFixed(5), +p.km.toFixed(2)]) }, B }); } catch { localStorage.removeItem('recharge.dernier'); } };
+function reprendre() {
+  const d = lire('dernier', null), c = lire('choix', null); if (!d || !c || Date.now() - d.le > 14 * 864e5 || !$('#form').checkValidity()) return;
+  try {
+    lireForm(); T = { ...d.T, pts: d.T.pts.map(([lat, lon, km]) => ({ lat, lon, km })) }; B = d.B;
+    ({ mon, voulues, planChoisi, versions, courante, nomOuvert } = c); ecartees = new Set(c.ecartees);
+    if (![...mon, ...voulues, ...versions.flatMap(v => v.ids)].every(parId)) throw 0;
+    recalculer(); $('#titre').textContent = nomOuvert || `${T.a.nom} → ${T.b.nom}`; $('#de').lieu = T.a; $('#vers').lieu = T.b; montrerTrajet();
+  } catch (x) { console.warn('Dernier trajet illisible', x); T = null; B = []; mon = []; voulues = []; versions = []; courante = -1; document.body.classList.remove('calcule'); }
+}
+$('#form').addEventListener('submit', e => { e.preventDefault(); document.activeElement?.blur(); calculer(); });
 
 const formGarde = lire('form2', null);
 for (const [k, v] of Object.entries(formGarde || {})) { const c = $('#form').elements[k]; if (c && v !== 'Ma position') c.type === 'checkbox' ? c.checked = v : c.value = v; }
-voirVue('trajet'); afficherTrajets();
+montrerCurseurs(); document.querySelector('nav [data-vue=trajet]').setAttribute('aria-current', true);
 function lireLien() {
-  if (!location.hash.startsWith('#t=')) return;
+  if (!location.hash.startsWith('#t=')) return false;
   const t = decoderTrajet(location.hash.slice(3));
   history.replaceState(null, '', location.pathname + location.search); // un rechargement ne doit pas écraser la suite
-  t ? ouvrir(t, !lire('form2', null)) : message('Ce lien est incomplet ou abîmé. Copie-le de nouveau.', true);
+  t ? ouvrir(t, !lire('form2', null)) : message('Ce lien est incomplet ou abîmé. Copie-le de nouveau.'); return !!t;
 }
-addEventListener('hashchange', lireLien); lireLien();
+addEventListener('hashchange', lireLien); afficherTrajets(); if (!lireLien()) reprendre();
 </script>
 </body>
 </html>
