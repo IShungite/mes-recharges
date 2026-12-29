@@ -790,7 +790,15 @@ function fiche(id) {
 if (!window.L) { $('#carte').innerHTML = '<p style="padding:80px 24px;text-align:center">La carte n\'a pas pu se charger. Le reste du site marche.</p>'; window.L = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : window.L, apply: () => window.L }); }
 const carte = L.map('carte', { zoomControl: false, zoomAnimation: !matchMedia('(prefers-reduced-motion:reduce)').matches }).setView([46.6, 2.5], 6);
 carte.attributionControl.setPrefix(false);
-L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', { maxZoom: 18, attribution: 'Leaflet, © IGN, © OpenStreetMap' }).addTo(carte);
+// L'IGN laisse parfois une image sans réponse : on la redemande à côté, deux fois au plus, sans couper la première
+function relancer({ tile }, essai = 1) {
+  setTimeout(() => {
+    if (!tile.isConnected || (tile.complete && tile.naturalWidth)) return;
+    const i = new Image(); i.onload = () => { tile.src = i.src; }; i.src = `${tile.src.split('&essai=')[0]}&essai=${essai}`;
+    if (essai < 2) relancer({ tile }, essai + 1);
+  }, 3000);
+}
+L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', { maxZoom: 18, attribution: 'Leaflet, © IGN, © OpenStreetMap' }).on('tileloadstart', relancer).addTo(carte);
 const cTrace = L.layerGroup().addTo(carte), cBornes = L.layerGroup().addTo(carte); let marques = {}, ligne = null;
 const boite = (position, html, classe) => { const c = L.control({ position }); c.onAdd = () => { const d = L.DomUtil.create('div', classe); d.innerHTML = html; L.DomEvent.disableClickPropagation(d); return d; }; return c.addTo(carte); };
 boite(mobile.matches ? 'topleft' : 'bottomleft', `<span class="panneau">Autoroute</span><span class="panneau hors">Hors autoroute</span><span>€/kWh${mobile.matches ? '' : ', en blanc si estimé'}</span>`, 'cle');
