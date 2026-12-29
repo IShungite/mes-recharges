@@ -22,7 +22,7 @@
 ::selection{background:var(--jaune);color:#1c2127}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--sol);color:var(--encre);font:1rem/1.45 Overpass,system-ui,sans-serif;height:100dvh;display:grid;grid-template:auto auto minmax(0,1fr)/var(--panneau) minmax(0,1fr);grid-template-areas:"tete carte" "nav carte" "vues carte";scrollbar-color:var(--trait) transparent;-webkit-tap-highlight-color:transparent}
-h1,h2,p{margin:0}
+h1,h2,p{margin:0}p{text-wrap:pretty}
 h2{font-size:1.25rem;font-weight:800;line-height:1.2;text-wrap:balance}
 input,select,button{font:inherit;color:inherit}
 svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -32,7 +32,7 @@ button:active{scale:.97}
 button:disabled{opacity:.6;cursor:default}
 button.action{background:var(--jaune);border-color:var(--jaune);color:#1c2127;font-weight:800}
 button.lien{border-color:transparent;background:none;color:var(--bleu-t);padding-inline:8px}
-button.serre{margin:-12px -8px}
+button.serre{margin:-12px -8px}.rang.liens{gap:4px 32px;margin-top:4px}
 button.rond{width:44px;padding:0;display:grid;place-items:center;border-color:transparent;background:none}
 @media(hover:hover) and (pointer:fine){button:hover{border-color:var(--bleu-t)}button.action:hover{background:#ffdb52;border-color:#ffdb52}button.lien:hover,button.rond:hover{background:var(--creux);border-color:transparent}}
 :focus-visible{outline:3px solid var(--jaune);outline-offset:2px;box-shadow:0 0 0 2px #1c2127}
@@ -53,19 +53,20 @@ label{font-size:.875rem;color:var(--gris)}
 .alerte{color:var(--rouge);font-weight:600}
 
 header{grid-area:tete;background:var(--bleu);color:#fff;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top))}
-header label{color:#fff}
+header label{color:#fff}header :is(select,input){color-scheme:light}header input[type=checkbox]{accent-color:var(--jaune)}/* l'en-tête reste bleu dans les deux thèmes */
 @media(hover:hover) and (pointer:fine){header button.rond:hover{background:#fff2}}
-#resume{display:none;justify-content:space-between;align-items:center;gap:10px}
+#resume{display:none;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
 #question{font-size:1.625rem;font-weight:800;line-height:1.1;margin:6px 0 12px}.calcule #question{position:absolute;clip-path:inset(50%)}
-#titre{font-size:1.375rem;font-weight:800;line-height:1.15;text-wrap:balance;padding-top:3px}
+#titre{flex:1 1 8rem;font-size:1.375rem;font-weight:800;line-height:1.15;text-wrap:balance;padding-top:3px}
 #resume button{flex:none}#resume button,#fermer{background:none;border-color:#fff9;color:#fff}
 .calcule:not(.edite) #resume,.charge #resume{display:flex}.calcule:not(.edite) #form,.charge #form{display:none}
+body:not(.calcule,.charge,[data-vue=trajet]){#form,#modifier{display:none}#resume{display:flex}}/* avant un calcul, Bornes et Réglages ne commencent pas sous le formulaire */
 #fermer{display:none}.edite #plans,.edite #monTrajet{display:none}.edite #mesTrajets .bloc{margin-top:4px}.calcule.edite #fermer{display:block}
 .fin{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:6px}
 .fin .action{grid-column:-2/-1}.calcule.edite .fin{grid-template-columns:auto minmax(0,1fr)}body:not(.calcule) .fin{grid-template-columns:minmax(0,1fr)}
 .villes{display:grid;grid-template-columns:14px minmax(0,1fr) 44px;gap:8px;align-items:center;background:#fff;color:#1c2127;border-radius:12px;padding:4px 4px 4px 14px;color-scheme:light}
 .villes .fil{align-self:stretch;margin:17px 0 19px;display:grid;justify-items:center;grid-template-rows:12px 1fr 12px}
-.fil::before,.fil::after{content:"";width:12px;height:12px;border:3px solid var(--bleu);border-radius:50%}.fil::after{border-color:var(--vert);background:var(--vert);border-radius:3px}
+.fil::before,.fil::after{content:"";width:12px;height:12px;border:3px solid var(--bleu);border-radius:50%}.fil::after{background:var(--bleu);border-radius:3px}
 .fil i{border-left:2px dotted #8a949e;margin:4px 0}
 .champ{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.champ+.champ{border-top:1px solid #d3d8d8}
 .villes input:not([type=checkbox],[type=range]){border:0;background:none;min-height:50px;padding-inline:4px;font-size:1.0625rem;font-weight:600;text-overflow:ellipsis}
@@ -107,12 +108,13 @@ main{grid-area:vues;overflow-y:auto;padding:16px 16px 32px}
 @keyframes rouler{to{transform:translateX(-26px)}}
 
 /* Comparaison */
-#plans{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(6.5rem,1fr);gap:8px;overflow-x:auto;overscroll-behavior-x:contain;margin:0 -16px;padding:2px 16px 4px;scroll-snap-type:x proximity;scroll-padding:16px;scrollbar-width:none}
+#plans{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(6.5rem,1fr);gap:8px;overflow-x:auto;overscroll-behavior-x:contain;margin:0 -16px;padding:5px 16px;scroll-snap-type:x proximity;scroll-padding:16px;scrollbar-width:none}
 .plan{display:flex;flex-direction:column;justify-content:space-between;text-align:left;padding:10px 8px 8px 10px;background:none;scroll-snap-align:start;font-weight:400}
 .plan span{font-size:.8125rem;line-height:1.25;color:var(--gris);margin-bottom:6px}
 .plan small{display:block;font-size:.8125rem;color:var(--gris)}
 .plan b{font-size:1.1875rem;font-weight:800;line-height:1.2}
 .plan[aria-pressed=true]{background:var(--plan);border-color:var(--bleu-t);box-shadow:inset 0 0 0 1px var(--bleu-t)}
+.plan[aria-pressed=true]:focus-visible{box-shadow:inset 0 0 0 1px var(--bleu-t),0 0 0 2px #1c2127}
 .plan[aria-pressed=true] span{color:var(--bleu-t);font-weight:600}
 .verdict{font-size:1.1875rem;line-height:1.35;margin:18px 0 4px;text-wrap:pretty}
 .verdict b,.compare b{font-weight:800}.compare{margin-bottom:4px}
@@ -160,13 +162,13 @@ main{grid-area:vues;overflow-y:auto;padding:16px 16px 32px}
 .etiquette{display:grid;place-items:center;min-width:52px;min-height:30px;padding:3px 7px 0;border-radius:7px;background:var(--bleu);color:#fff;font-weight:800;font-size:.9375rem;border:2px solid var(--bleu);white-space:nowrap}
 .etiquette.hors{background:var(--vert);border-color:var(--vert)}
 .etiquette.flou{background:var(--plan);color:var(--bleu-t);border-color:currentColor;font-weight:600}.etiquette.flou.hors{color:var(--vert-t)}
-.borne{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--trait);transition:background-color .15s}
-.borne .detail{display:grid;grid-template-columns:4.25rem minmax(0,1fr);gap:4px 12px;align-items:start;text-align:left;border:0;background:none;padding:12px 0 10px;font-weight:400;border-radius:6px}
+.borne{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 10px;align-items:center;border-top:1px solid var(--trait);transition:background-color .15s}
+.borne>button:last-child:not(.detail){margin-bottom:6px}.borne .detail{flex:1 1 13rem;line-height:1.35;display:grid;grid-template-columns:4.25rem minmax(0,1fr);gap:4px 12px;align-items:start;text-align:left;border:0;background:none;padding:12px 0 10px;font-weight:400;border-radius:6px}
 .borne .detail:active{scale:1}
-.borne .effet{font-weight:600}
+.borne .effet{font-weight:600}.borne .effet .nb{display:inline-block;white-space:normal}
 @media(hover:hover) and (pointer:fine){.borne:hover .nom{color:var(--bleu-t)}}
-.segments{display:grid;grid-auto-flow:column;grid-auto-columns:auto;background:var(--creux);border-radius:12px;padding:3px;margin:14px 0 10px}
-.segments label{position:relative;display:grid;place-items:center;min-height:42px;padding:3px 8px 0;border-radius:9px;color:var(--encre);font-weight:600;cursor:pointer;white-space:nowrap;transition:background-color .15s}
+.segments{display:flex;flex-wrap:wrap;background:var(--creux);border-radius:12px;padding:3px;margin:14px 0 10px}
+.segments label{flex:auto;position:relative;display:grid;place-items:center;min-height:44px;padding:3px 8px 0;border-radius:9px;color:var(--encre);font-weight:600;cursor:pointer;white-space:nowrap;transition:background-color .15s}
 .segments input:not([type=checkbox],[type=range]){position:absolute;inset:0;opacity:0;min-height:0;width:100%;height:100%;margin:0;cursor:pointer}
 .segments label:has(:checked){background:var(--plan);color:var(--bleu-t);box-shadow:inset 0 0 0 1.5px var(--bleu-t)}
 .segments label:has(:focus-visible){outline:3px solid var(--jaune);outline-offset:1px;box-shadow:0 0 0 2px #1c2127}
@@ -199,7 +201,7 @@ dialog .fermer{position:absolute;top:10px;right:10px}
 .tarif{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 12px;align-items:center;padding:14px 0;border-block:1px solid var(--trait);margin-bottom:14px}
 .tarif label:has([type=checkbox]){grid-column:1/-1;display:flex;gap:10px;align-items:center;min-height:44px;font-size:1rem;color:inherit;cursor:pointer}
 #fiche .gestes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#fiche .gestes .action{grid-column:1/-1}
+#fiche .gestes .action,#fiche .gestes:not(:has(.action))>:nth-child(3):last-child{grid-column:1/-1}
 
 #bulle{position:fixed;z-index:1200;left:16px;bottom:16px;width:max-content;max-width:min(428px,calc(100vw - 32px));margin:0;display:flex;align-items:center;gap:6px;background:#1c2127;color:#fff;border:1px solid #ffffff2e;border-radius:12px;padding:8px 8px 8px 16px;min-height:52px;box-shadow:0 6px 24px #0006;opacity:0;translate:0 20px;pointer-events:none;transition:opacity .2s,translate .35s var(--sort)}
 #bulle.la{opacity:1;translate:0;pointer-events:auto}
@@ -215,11 +217,12 @@ dialog .fermer{position:absolute;top:10px;right:10px}
 .repere .plaque{box-shadow:0 0 0 3px var(--jaune),0 3px 8px #0007}
 .repere>*{transition:scale .2s var(--sort)}.repere.survol{z-index:2000!important}.repere.survol>*{scale:1.25}
 @media(hover:hover) and (pointer:fine){.repere:hover>*{scale:1.25}}
-.leaflet-bar a.rec{display:grid;place-items:center}
-.leaflet-bar a.rec svg{width:18px;height:18px}
+.leaflet-bar .rec{display:grid;place-items:center;width:44px;padding:0;border:0;border-radius:0}
+.leaflet-bar .rec svg{width:18px;height:18px}
 .leaflet-touch .leaflet-bar,.leaflet-bar{border:0;box-shadow:0 1px 5px #0005;border-radius:10px;overflow:hidden}
 .leaflet-bar a,.leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:46px;background:var(--plan);color:var(--encre);border-color:var(--trait)}
-@media(hover:hover) and (pointer:fine){.leaflet-bar a:hover{background:var(--creux);color:var(--encre)}}
+@media(hover:hover) and (pointer:fine){.leaflet-bar :is(a,button):hover{background:var(--creux);color:var(--encre)}}
+.leaflet-bar :is(a,button):focus-visible{outline-color:var(--bleu-t);outline-offset:-4px;box-shadow:none}/* l'arrondi couperait un cadre extérieur */
 .cle{background:var(--plan);color:var(--encre);padding:7px 9px;border-radius:10px;font-size:.8125rem;box-shadow:0 1px 5px #0005;display:flex;gap:6px;align-items:center}
 @media(prefers-color-scheme:dark){.leaflet-tile-pane{filter:brightness(.72) saturate(.8)}}
 
@@ -239,7 +242,7 @@ nav{position:sticky;top:0;z-index:1000}
 .batteries{grid-template-columns:none;gap:0}/* un curseur large se règle mieux au doigt */
 body{display:block;height:auto;min-height:100dvh;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
 nav{position:fixed;inset:auto 0 0;z-index:1000;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);border:0;border-top:1px solid var(--trait)}
-nav button{flex-direction:column;gap:1px;border:0;padding:6px 4px 4px;font-size:.8125rem}
+nav button{flex-direction:column;gap:1px;border:0;padding:6px 4px 4px;font-size:min(.8125rem,4.1vw)}
 nav button svg{width:24px;height:24px}
 nav [data-vue=carte]{display:flex}
 main{overflow:visible;padding-bottom:100px}
@@ -247,13 +250,13 @@ main{overflow:visible;padding-bottom:100px}
 [data-vue=carte] #carte{visibility:visible;z-index:900}
 /* Trajet : la carte reste en haut, la fiche glisse dessus au défilement */
 .calcule:not(.edite,.charge)[data-vue=trajet]{display:flex;flex-direction:column}
-.calcule:not(.edite,.charge)[data-vue=trajet] #carte{visibility:visible;position:sticky;inset:0 auto auto;order:1;flex:none;height:36svh;min-height:200px}
+.calcule:not(.edite,.charge)[data-vue=trajet] #carte{visibility:visible;position:sticky;inset:0 auto auto;order:1;flex:none;height:30svh;min-height:200px}
 .calcule:not(.edite,.charge)[data-vue=trajet] main{order:2;position:relative;z-index:1;flex:1 0 auto;margin-top:-18px;padding-top:0;border-radius:18px 18px 0 0;background:var(--sol);box-shadow:0 -2px 10px #0003}
 .calcule:not(.edite,.charge)[data-vue=trajet] #poignee{display:block;position:relative;width:100%;min-height:44px;margin-top:-10px;padding:0;border:0;background:none}
 #poignee::before{content:"";display:block;width:44px;height:5px;margin:auto;border-radius:3px;background:var(--bord)}
 [data-vue=trajet] .cle,[data-vue=trajet] .leaflet-bar,[data-vue=trajet] #ruban{display:none}
 [data-vue=trajet] .repere .plaque{width:26px;height:26px;font-size:.875rem;box-shadow:0 0 0 2px var(--jaune),0 2px 5px #0007}
-.leaflet-top{top:env(safe-area-inset-top)}
+.leaflet-top{top:env(safe-area-inset-top)}.cle{flex-wrap:wrap;max-width:calc(100vw - 84px)}
 .leaflet-control-zoom{display:none}
 #bulle{left:12px;right:12px;width:auto;max-width:none;bottom:auto;top:calc(84px + env(safe-area-inset-top));translate:0 -20px}
 dialog{margin:auto 0 0;width:100%;max-width:none;border-radius:18px 18px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom));translate:0 var(--de,60%)}
@@ -281,7 +284,7 @@ dialog{margin:auto 0 0;width:100%;max-width:none;border-radius:18px 18px 0 0;pad
   <symbol id="i-cadrer" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 </svg>
 <header>
-  <div id="resume"><h1 id="titre"></h1><button type="button" id="modifier">Modifier</button></div>
+  <div id="resume"><h1 id="titre">Mes recharges</h1><button type="button" id="modifier">Modifier</button></div>
   <form id="form" novalidate>
     <h1 id="question">Où vas-tu ?</h1>
     <div class="villes">
@@ -297,13 +300,13 @@ dialog{margin:auto 0 0;width:100%;max-width:none;border-radius:18px 18px 0 0;pad
       <label>À l'arrivée <output></output><input name="arrivee" aria-label="Batterie à l'arrivée" type="range" min="5" max="80" step="5" value="20" data-unite=" %"></label>
     </div>
     <div class="voiture"><label>Ta voiture<select id="modele"></select></label><label class="coche"><input type="checkbox" name="froid"><span>Temps froid<small>moins de 5 °C</small></span></label></div>
-    <label class="coche"><input type="checkbox" name="sansPeage">Éviter les péages</label>
     <div id="chiffres" hidden>
       <label>Batterie<input name="batterie" type="number" inputmode="decimal" min="10" max="200" step="0.1" value="61.7" required><small>kWh</small></label>
       <label>Charge max<input name="pmax" type="number" inputmode="numeric" min="20" max="500" value="154" required><small>kW</small></label>
       <label>Conso<input name="conso" type="number" inputmode="decimal" min="8" max="50" step="0.1" value="23" required><small>kWh aux 100 km</small></label>
       <p>Consommation sur autoroute : si tu ne la connais pas, garde celle-ci.</p>
     </div>
+    <label class="coche"><input type="checkbox" name="sansPeage">Éviter les péages</label>
     <div class="fin"><button type="button" id="fermer">Annuler</button><button class="action" id="go">Calculer le trajet</button></div>
   </form>
 </header>
@@ -330,12 +333,12 @@ dialog{margin:auto 0 0;width:100%;max-width:none;border-radius:18px 18px 0 0;pad
   </section>
   <section class="vue" id="v-reglages" aria-label="Réglages">
     <h2 style="margin-bottom:12px">Tes préférences</h2>
-    <label class="reglage">Je fais 10 min de plus si je gagne au moins <output></output><input form="form" name="valeur" aria-label="Gain minimum pour 10 min de plus" type="range" min="6" max="120" step="6" value="30" data-unite=" €" data-diviseur="6"></label>
+    <label class="reglage">Je fais 10 min de plus si je gagne au moins <output></output><input form="form" name="valeur" aria-label="Je fais 10 min de plus si je gagne au moins" type="range" min="6" max="120" step="6" value="30" data-unite=" €" data-diviseur="6"></label>
     <label class="reglage">Détour maximum par borne : <output></output><input form="form" name="detourMax" aria-label="Détour maximum par borne" type="range" min="2" max="30" step="1" value="12" data-unite=" min"></label>
-    <label class="reglage">Un arrêt de plus doit recharger au moins : <output></output><input form="form" name="arretMin" aria-label="Durée de recharge minimale pour un arrêt de plus" type="range" min="0" max="40" step="5" value="15" data-unite=" min"></label>
+    <label class="reglage">Un arrêt de plus doit recharger au moins : <output></output><input form="form" name="arretMin" aria-label="Un arrêt de plus doit recharger au moins" type="range" min="0" max="40" step="5" value="15" data-unite=" min"></label>
     <label class="reglage">Batterie minimum en arrivant à une borne : <output></output><input form="form" name="mini" aria-label="Batterie minimum en arrivant à une borne" type="range" min="0" max="50" step="1" value="10" data-unite=" %"></label>
     <details>
-      <summary><svg class="i"><use href="#i-plus"/></svg>Calcul</summary>
+      <summary><svg class="i"><use href="#i-plus"/></svg>Réglages fins</summary>
       <label class="reglage ligne"><span>Temps perdu à chaque arrêt<small>Se garer, brancher, payer, en minutes</small></span><input form="form" name="fixe" type="number" inputmode="numeric" min="0" max="30" value="4" required></label>
       <label class="reglage ligne"><span>Péage en plus par sortie<small>En euros. Sur les grilles officielles, sortir puis rentrer change le total de 1 à 2 € au plus, souvent de rien.</small></span><input form="form" name="sortie" type="number" inputmode="decimal" min="0" max="20" step="0.1" value="0.5" required></label>
       <label class="reglage ligne"><span>Puissance minimum des bornes<small>kW. Relance la recherche.</small></span><input form="form" name="kwMin" type="number" inputmode="numeric" min="50" max="350" value="100" required></label>
@@ -639,6 +642,7 @@ const etapesMaps = () => liensMaps(T.a, T.b, dansOrdre(mon), matchMedia('(pointe
 function voirVue(v, histoire = true) {
   if (v !== 'bornes' && v !== 'carte' && remplace) { remplace = null; effets.clear(); listePerimee = true; }
   if (document.body.dataset.vue === v) return;
+  if (!retourArriere) cacher();
   if (mobile.matches && document.body.dataset.vue === 'carte') vueCarte = [carte.getCenter(), carte.getZoom()];
   document.body.dataset.vue = v;
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.vue === v));
@@ -672,6 +676,7 @@ const prix2 = b => b.prix.toFixed(2).replace('.', ',');
 const etiquette = (b, unite = '') => `<span class="etiquette ${b.autoroute ? '' : 'hors'} ${devine(b) ? 'flou' : ''}">${prix2(b)}${unite}</span>`;
 // Arriver avec plus de batterie explique souvent un prix plus haut
 const reste = (x, r) => Math.abs(x.arrivee - r.arrivee) < 3 ? '' : ` Arrivée avec ${nb(x.arrivee)} % au lieu de ${nb(r.arrivee)} %.`;
+const partis = x => mon.filter(i => i !== remplace && !idsDe(x).includes(i)).map(parId); // les autres arrêts qu'un remplacement fait sauter
 const kw = b => `${nb(b.kw)} kW${b.kwIncertain ? ' à vérifier' : ''}`;
 const detour = b => Math.round(b.detourMin) ? `détour ${duree(b.detourMin)}` : 'sans détour';
 const bilan = r => `${eur(total(r))}, ${duree(r.minutes)}`;
@@ -683,9 +688,9 @@ function ecart(eu, m) { // « 0,55 € de plus, 1 min de moins »
 }
 
 function afficherPlans() {
-  const L = [...plans.map(p => ({ p, noms: p.noms, ids: p.ids, ici: courante < 0 && p.noms.includes(planChoisi) })), ...versions.map((v, i) => ({ noms: [v.nom], ids: v.ids, i, ici: i === courante }))];
+  const L = [...plans.map(p => ({ p, noms: p.noms, ids: p.ids, ici: courante < 0 && p.noms.includes(planChoisi) })), ...versions.map((v, i) => ({ noms: [v.nom], ids: v.ids, i, ici: i === courante }))]; if (L.every(l => !l.ids)) L.length = 0; // rien à comparer
   $('#plans').lignes = L;
-  $('#plans').innerHTML = L.map((l, k) => { const r = l.ids && evaluer(l.ids), nom = l.noms.join(', ').replace(/, (.)/g, (_, c) => ', ' + c.toLowerCase());
+  $('#plans').innerHTML = L.map((l, k) => { const r = l.ids && evaluer(l.ids), nom = (L.length > 1 ? l.noms : l.noms.slice(0, 1)).join(', ').replace(/, (.)/g, (_, c) => ', ' + c.toLowerCase());
     return `<button class="plan" data-act="prendre" data-k="${k}" aria-pressed="${l.ici}" ${l.ici ? 'aria-describedby="verdict"' : ''} ${l.ids ? '' : 'disabled'}><span>${esc(nom)}</span><span style="margin:0;color:inherit;font-weight:400;font-size:.9375rem">${r ? `<b class="nb" style="display:block">${eur(total(r))}</b>${duree(r.minutes)}${r.etapes.length ? `<small>arrêts ${duree(arrets(r))}</small>` : ''}` : 'Impossible'}</span></button>`; }).join('');
   const ici = $('#plans [aria-pressed=true]'), z = $('#plans');
   if (ici && (ici.offsetLeft < z.scrollLeft || ici.offsetLeft + ici.offsetWidth > z.scrollLeft + z.clientWidth)) z.scrollLeft = ici.offsetLeft - z.offsetLeft - 16;
@@ -714,8 +719,8 @@ function ruban(r, anime) {
 }
 
 function sansArret(r) { // la première question de tous : faut-il vraiment recharger ?
-  const { arrivee, depart } = sansRecharger(T, V); if (!r.etapes.length || arrivee == null) return '';
-  return insecable(`<p style="margin-top:18px">Sans recharger, tu arriverais avec <b>${nb(arrivee)} %</b> au lieu de ${V.arrivee} %.${depart ? ` Pars avec <b>${depart} %</b> pour éviter l'arrêt.` : ''}${arrivee >= Math.max(5, V.mini) ? ' <button class="lien serre" data-act="filer">Partir sans recharger</button>' : ''}</p>`);
+  const { arrivee, depart } = sansRecharger(T, V); if (arrivee == null) return '.';
+  return `, contre <b>${nb(arrivee)} %</b> sans recharger.${depart ? ` Pars avec <b>${depart} %</b> pour éviter l'arrêt.` : ''}${arrivee >= Math.max(5, V.mini) ? ' <button class="lien serre" data-act="filer">Partir sans recharger</button>' : ''}`;
 }
 const nommer = r => r.etapes.map(e => esc(e.borne.titre)).join(', puis ');
 function verdict(r, a) {
@@ -725,12 +730,12 @@ function verdict(r, a) {
   const e = total(a) - total(r), m = Math.round(r.minutes) - Math.round(a.minutes);
   if (auto) {
     const p = [plans[0], plans.find(p => p.noms.includes('Moins cher'))].find(p => p?.ids && !p.noms.includes(AUTO)), c = p && evaluer(p.ids), gain = c ? total(r) - total(c) : 0, dm = c ? Math.round(c.minutes) - Math.round(r.minutes) : 0;
-    return gain > .5 ? `Tu recharges sur l'autoroute. ${tropTot(c.etapes[0].borne, V) ? 'En rechargeant dès le départ' : 'Ailleurs'}, tu gagnerais <b>${eur(gain)}</b>${dm > 0 ? ` pour ${duree(dm)} de plus${gain / dm * 60 < V.valeur ? ' : trop peu' : ''}` : ''}.` : 'Tu recharges sur l\'autoroute, et c\'est le bon choix : ailleurs, tu ne gagnerais rien.';
+    return gain >= .01 ? `Tu recharges sur l'autoroute. ${tropTot(c.etapes[0].borne, V) ? 'En rechargeant dès le départ' : 'Ailleurs'}, tu gagnerais <b>${eur(gain)}</b>${dm > 0 ? ` pour ${duree(dm)} de plus${gain / dm * 60 < V.valeur ? ' : trop peu' : ''}` : ''}.` : 'Tu recharges sur l\'autoroute, et c\'est le bon choix : ailleurs, tu ne gagnerais rien.';
   }
-  if (e > .5 && m > 0) { const h = e / m * 60; return `En rechargeant hors autoroute, tu gagnes <b>${eur(e)}</b> pour <b>${duree(m)}</b> de plus. ${h >= V.valeur ? '<b class="mieux nb">Ça vaut le coup.</b>' : 'C\'est peu pour le temps perdu.'}`; }
-  if (e > .5) return `Tu gagnes <b class="mieux">${eur(e)}</b>${m < 0 ? ` et <b class="mieux">${duree(-m)}</b>` : ''} par rapport aux bornes de l'autoroute${m < 0 ? '' : ', sans perdre de temps'}.`;
-  if (m < 0) return `Tu gagnes <b class="mieux">${duree(-m)}</b> par rapport aux bornes de l'autoroute${e < -.5 ? `, pour ${eur(-e)} de plus` : ', au même prix'}.`;
-  return e < -.5 || m ? `Recharger sur l'autoroute serait ${e < -.5 ? `moins cher de <b>${eur(-e)}</b>` : ''}${e < -.5 && m ? ' et ' : ''}${m ? `plus rapide de <b>${duree(m)}</b>` : ''}.` : 'Même prix et même durée qu\'avec les bornes de l\'autoroute.';
+  if (e >= .01 && m > 0) return `En sortant de l'autoroute, tu gagnes <b>${eur(e)}</b> pour <b>${duree(m)}</b> de plus.${e / m * 60 >= V.valeur ? ' <b class="mieux nb">Ça vaut le coup.</b>' : ''}`; // sous ta limite, on se tait : c'est quand même le trajet conseillé
+  if (e >= .01) return `Tu gagnes <b class="mieux">${eur(e)}</b>${m < 0 ? ` et <b class="mieux">${duree(-m)}</b>` : ''} par rapport aux bornes de l'autoroute${m < 0 ? '' : ', sans perdre de temps'}.`;
+  if (m < 0) return `Tu gagnes <b class="mieux">${duree(-m)}</b> par rapport aux bornes de l'autoroute${e <= -.01 ? `, pour ${eur(-e)} de plus` : ', au même prix'}.`;
+  return e <= -.01 || m ? `Recharger sur l'autoroute serait ${e <= -.01 ? `moins cher de <b>${eur(-e)}</b>` : ''}${e <= -.01 && m ? ' et ' : ''}${m ? `plus rapide de <b>${duree(m)}</b>` : ''}.` : 'Même prix et même durée qu\'avec les bornes de l\'autoroute.';
 }
 const minutesA = km => { const p = T.pts.find(p => p.km >= km) || T.pts.at(-1); return p.min ?? T.min * km / T.km; };
 const troncon = (a, z) => `<p class="troncon petit">${nb(Math.round(z) - Math.round(a))} km, ${duree(minutesA(z) - minutesA(a))}${T.peage?.zones.some(([d, f]) => Math.min(f, z) - Math.max(d, a) > 1) ? ', péage' : ''}</p>`;
@@ -740,19 +745,19 @@ function sorties() {
 }
 function afficherMonTrajet(r, a) {
   const dessin = cleDe(mon) + T.km, avant = dernierDessin; dernierDessin = r ? dessin : '';
-  let h = '';
-  if (r) h = `${sansArret(r)}<p class="verdict" id="verdict" tabindex="-1">${insecable(r.etapes.length ? `<b>${r.etapes.length > 1 ? `${r.etapes.length} recharges` : 'Une recharge'} :</b> ${nommer(r)}. Tu arrives avec <b>${nb(r.arrivee)} %</b>.` : `Ta batterie suffit : tu arrives avec <b>${nb(r.arrivee)} %</b> sans recharger.`)}</p>${r.etapes.length ? `<p class="compare">${insecable(verdict(r, a))}</p>` : ''}${T.contre ? `<p class="compare">${insecable(`${ecart(total(r) - T.contre.total, Math.round(r.minutes) - Math.round(T.contre.minutes))} que le trajet conseillé ${T.sansPeage ? 'avec' : 'sans'} péage.`)}</p>` : ''}<p class="petit">${r.etapes.length ? `Recharge en route ${eur(recharge(r))}, ` : ''}${!T.peage ? 'péage non compris (service indisponible)' : peage(r) ? `${r.etapes.length ? 'p' : 'P'}éage environ ${eur(peage(r))}` : r.etapes.length ? 'sans péage' : 'Sans péage'}${T.sansPeage || T.peage?.eur ? ` <button class="lien serre" data-act="peages" aria-label="${T.sansPeage ? 'Rétablir' : 'Éviter'} les péages">${T.sansPeage ? 'Rétablir' : 'Éviter'}</button>` : ''}</p><p class="petit">${esc(nomVoiture())}${V.froid ? ', temps froid : consommation +15 %' : ''}.${(V.depart - r.arrivee) / 100 * V.batterie * MAISON >= 1 ? ` Plus environ ${nb(Math.round((V.depart - r.arrivee) / 100 * V.batterie * MAISON))} € chargés chez toi.` : ''}</p>${ruban(r, avant !== dessin)}`, h += sorties();
+  let h = ''; const chezToi = r ? Math.round((V.depart - r.arrivee) / 100 * V.batterie * MAISON) : 0;
+  if (r) h = `<p class="verdict" id="verdict" tabindex="-1">${insecable(r.etapes.length ? `<b>${r.etapes.length > 1 ? `${r.etapes.length} recharges` : 'Une recharge'} :</b> ${nommer(r)}. Tu arrives avec <b>${nb(r.arrivee)} %</b>${sansArret(r)}` : `Ta batterie suffit : tu arrives avec <b>${nb(r.arrivee)} %</b> sans recharger.`)}</p>${r.etapes.length ? `<p class="compare">${insecable(verdict(r, a))}</p>` : ''}${T.contre ? `<p class="compare">${insecable(`${ecart(total(r) - T.contre.total, Math.round(r.minutes) - Math.round(T.contre.minutes))} que le trajet conseillé ${T.sansPeage ? 'avec' : 'sans'} péage.`)}</p>` : ''}<p class="petit">${r.etapes.length ? `Recharge en route ${eur(recharge(r))}, ` : ''}${!T.peage ? 'péage non compris (service indisponible)' : peage(r) ? `${r.etapes.length ? 'p' : 'P'}éage environ ${eur(peage(r))}` : r.etapes.length ? 'sans péage' : 'Sans péage'}.${chezToi >= 1 ? ` Plus environ ${nb(chezToi)} € chargés chez toi.` : ''}</p><div class="rang petit liens">${T.sansPeage || T.peage?.eur ? `<button class="lien serre" data-act="peages">${T.sansPeage ? 'Accepter' : 'Éviter'} les péages</button>` : ''}<span>Voiture : <button class="lien serre" data-act="modifier" aria-label="${esc(nomVoiture())}, changer de voiture">${esc(nomVoiture())}</button>${V.froid ? ', temps froid : consommation +15 %' : ''}</span></div>${ruban(r, avant !== dessin)}`, h += sorties();
   else {
-    const t = tronconImpossible(T, mon.map(parId), V), rien = !plans[0].ids; // rien : même en laissant l'outil choisir, aucun trajet ne passe
-    h = `<h2 tabindex="-1" style="margin-top:18px">${rien ? 'Aucun trajet possible' : 'Il manque une borne'}</h2><p style="margin:8px 0 14px">${t ? `De ${esc(t.de.titre || T.a.nom)} à ${esc(t.a.titre || T.b.nom)}, il y a ${nb(t.km)} km et ta batterie permet d'en faire ${nb(t.possible)}.` : 'Aucune combinaison de bornes ne permet de finir ce trajet avec ces réglages.'}${rien ? ' Augmente le détour maximum, la batterie au départ, ou réactive des réseaux.' : ''}</p><button class="action" data-act="${rien ? 'regler' : 'completer'}" style="margin-bottom:16px;width:100%">${rien ? 'Ouvrir les réglages' : 'Compléter le trajet'}</button>`;
+    const t = tronconImpossible(T, mon.map(parId), V), rien = !plans[0].ids, aucun = !B.some(b => !exclu(b.reseau)); // rien : même en laissant l'outil choisir, aucun trajet ne passe
+    h = `<h2 tabindex="-1" style="margin-top:18px">${rien ? 'Aucun trajet possible' : 'Il manque une borne'}</h2><p style="margin:8px 0 14px">${aucun ? 'Tous les réseaux de ta route sont décochés.' : t ? `De ${esc(t.de.titre || T.a.nom)} à ${esc(t.a.titre || T.b.nom)}, il y a ${nb(t.km)} km et ta batterie permet d'en faire ${nb(t.possible)}.` : 'Aucune combinaison de bornes ne permet de finir ce trajet avec ces réglages.'}${rien && !aucun ? ' Augmente le détour maximum, la batterie au départ, ou réactive des réseaux.' : ''}</p><button class="action" data-act="${rien ? 'regler' : 'completer'}" ${aucun ? 'data-vers="#reseaux"' : ''} style="margin-bottom:16px;width:100%">${aucun ? 'Choisir des réseaux' : rien ? 'Ouvrir les réglages' : 'Compléter le trajet'}</button>`;
   }
   const etapes = r ? r.etapes : dansOrdre(mon).map(borne => ({ borne }));
   const ici = [0, ...etapes.map(e => e.borne.km), T.km], bout = (nom, pc) => `<div class="terme"><i></i><div class="bout"><h2 class="nom">${esc(nom)}</h2>${pc == null ? '' : `<b class="nb">${nb(pc)} %</b>`}</div></div>`;
   h += `<div class="deroule">${bout(T.a.nom, V.depart)}${troncon(ici[0], ici[1])}` + etapes.map((e, i) => { const b = e.borne; return `<article class="arret ${avant && avant !== dessin && !avant.includes(b.id) ? 'neuf' : ''}" data-borne="${esc(b.id)}"><div class="plaque ${b.autoroute ? '' : 'hors'}">${i + 1}</div><div>
     <div class="bout"><h2 class="nom">${esc(b.titre)}</h2>${e.kwh ? `<b class="nb">${eur(e.cout)}</b>` : ''}</div>
     ${e.kwh ? `<div><b>${nb(e.arrivee)} → ${nb(e.depart)} %</b> en ${duree(e.charge)}</div>` : e.kwh === 0 ? '<div>Pas besoin de recharger ici, tu peux retirer cet arrêt.</div>' : ''}
-    <div class="petit">${panneau(b)} ${detour(b)}, <span class="nb">${e.kwh ? `${nb(e.kwh, 2)} kWh à ${prix2(b)} €` : `${prix2(b)} €/kWh`}</span>${devine(b) ? ', prix estimé' : ''}</div>
-    <div class="rang"><button data-act="remplacer" data-id="${esc(b.id)}">Remplacer</button><button data-act="retirer" data-id="${esc(b.id)}">Retirer</button><button class="lien" data-act="fiche" data-id="${esc(b.id)}" aria-label="Détails et prix, ${esc(b.titre)}">Détails</button></div></div></article>${troncon(ici[i + 1], ici[i + 2])}`; }).join('') + `${bout(T.b.nom, r?.arrivee)}</div>${r?.etapes.length ? `<p class="petit" style="margin-top:8px">${duree(T.min)} de route et ${duree(arrets(r))} d'arrêts : la recharge, le détour et ${V.fixe} min à chaque fois pour se garer et brancher.${T.sansPeage ? ' Consommation comptée comme sur autoroute : sans péage, tu useras sans doute moins.' : ''}</p>` : ''}`;
+    <div class="petit">${panneau(b)} ${detour(b)}, <span class="nb">${e.kwh ? `${nb(e.kwh, 2)} kWh à ${prix2(b)} €/kWh` : `${prix2(b)} €/kWh`}</span>${devine(b) ? ', prix estimé' : ''}</div>
+    <div class="rang"><button data-act="remplacer" data-id="${esc(b.id)}" aria-label="Remplacer ${esc(b.titre)}">Remplacer</button><button data-act="retirer" data-id="${esc(b.id)}" aria-label="Retirer ${esc(b.titre)}">Retirer</button><button class="lien" data-act="fiche" data-id="${esc(b.id)}" aria-label="Détails et prix, ${esc(b.titre)}">Détails</button></div></div></article>${troncon(ici[i + 1], ici[i + 2])}`; }).join('') + `${bout(T.b.nom, r?.arrivee)}</div>${r?.etapes.length ? `<p class="petit" style="margin-top:8px">${duree(T.min)} de route sans trafic et ${duree(arrets(r))} d'arrêts : la recharge, le détour et ${V.fixe} min à chaque fois pour se garer et brancher.${T.sansPeage ? ' Consommation comptée comme sur autoroute : sans péage, tu useras sans doute moins.' : ''}</p>` : ''}`;
   h += `<div class="rang" style="margin-top:6px">${courante >= 0 ? `<button class="lien" data-act="oublier">Supprimer « ${esc(versions[courante].nom)} »</button>` : ''}${ecartees.size ? `<button class="lien" data-act="reintegrer">Reproposer ${ecartees.size > 1 ? `les ${ecartees.size} bornes écartées` : esc(parId([...ecartees][0])?.titre || 'la borne écartée')}</button>` : ''}</div>`;
   $('#monTrajet').innerHTML = h;
 }
@@ -775,7 +780,7 @@ function afficherListe() {
   if (!remplace && tri === 'score') vues = vues.map((b, i) => [i / 20 | 0, b.inutile, cout(b), b]).sort((x, y) => x[0] - y[0] || x[1] - y[1] || (x[2] === y[2] ? 0 : x[2] - y[2])).map(x => x[3]);
   $('#listeBornes').innerHTML = vues.map(b => { const x = effet(b.id);
     return `<article class="borne" data-borne="${esc(b.id)}"><button class="detail" data-act="fiche" data-id="${esc(b.id)}">${etiquette(b, '\u00a0€')}<span><span class="nom">${esc(b.titre)}</span>${b.detail && B.some(c => c !== b && c.titre === b.titre) ? `<span class="petit" style="display:block">${esc(b.detail)}</span>` : ''}
-      <span class="effet" style="display:block">${!x ? 'Ne convient pas à ce trajet' : b.inutile && !remplace ? 'Pas besoin de recharger ici' : r ? comparer(x, r) + (reste(x, r) && `<span class="petit">, arrivée à ${nb(x.arrivee)} %</span>`) + (x.etapes.length !== r.etapes.length ? `<span class="petit">, ${x.etapes.length} arrêt${x.etapes.length > 1 ? 's' : ''}</span>` : '') : bilan(x)}</span><span class="petit" style="display:block">${b.autoroute ? 'Autoroute' : 'Hors autoroute'}, <span class="nb">km ${nb(b.km)}</span>, <span class="nb">${detour(b)}</span>, <span class="nb">${b.n} × ${kw(b)}</span>${devine(b) ? ', prix estimé' : ''}</span></span></button>
+      <span class="effet" style="display:block">${!x ? 'Ne convient pas à ce trajet' : b.inutile && !remplace ? 'Pas besoin de recharger ici' : r ? comparer(x, r) + (reste(x, r) && `<span class="petit">, arrivée à ${nb(x.arrivee)} %</span>`) + (x.etapes.length !== r.etapes.length ? `<span class="petit">, ${x.etapes.length} arrêt${x.etapes.length > 1 ? 's' : ''}</span>` : '') + (remplace && partis(x).length ? `<span class="petit">, sans ${partis(x).map(b => esc(b.titre)).join(' ni ')}</span>` : '') : bilan(x)}</span><span class="petit" style="display:block">${b.autoroute ? 'Autoroute' : 'Hors autoroute'}, <span class="nb">km ${nb(b.km)}</span>, <span class="nb">${detour(b)}</span>, <span class="nb">${b.n} × ${kw(b)}</span>${devine(b) ? ', prix estimé' : ''}</span></span></button>
       ${x ? `<button data-act="choisir" data-id="${esc(b.id)}" aria-label="Choisir ${esc(b.titre)}">Choisir</button>` : ''}</article>`; }).join('') +
     (L.length > limite ? `<button data-act="plus" style="width:100%;margin-top:12px">Afficher ${Math.min(20, L.length - limite)} bornes de plus</button>` : '') +
     (L.length ? '' : `<p class="vide">Aucune borne ne convient ici. ${lieu ? 'Affiche « Toutes »' : 'Augmente le détour maximum'}${reseauxExclus.size ? ' ou réactive un réseau dans les réglages' : ''}.</p>`);
@@ -799,11 +804,11 @@ function fiche(id) {
     <p style="margin-top:10px">${panneau(b)} <span class="nb">${detour(b)}, km ${nb(b.km)}</span></p><p class="petit" style="margin-top:4px">${b.n} point${b.n > 1 ? 's' : ''} de charge, ${kw(b)}${b.kw > +champsVoiture[1].value ? `, ta voiture en prend ${champsVoiture[1].value} au plus` : ''}${b.reseau === 'Tesla' ? ', ouvert à toutes les marques' : ''}</p>
     ${i >= 0 ? '' : `<p class="effet">${x ? `<b>${bilan(x)}</b><br><span class="petit" style="font-size:1rem">${r ? comparer(x, r) + (remplace ? '' : ' que ton trajet actuel') + `.${reste(x, r)}` : ''}${x.etapes.length > 1 ? `<br>Arrêts : ${nommer(x)}` : ''}</span>` : pourquoi(b)}</p>`}
     <form class="tarif" ${i < 0 ? '' : 'style="margin-top:14px"'}><input id="fPrix" class="prix" inputmode="decimal" value="${prix2(b)}" aria-label="Prix au kWh" autocomplete="off"><span>€/kWh <span class="petit" style="display:block">${esc(b.source)}</span></span>
-      <label ${b.perso && b.reseau === b.nom ? 'hidden' : ''}><input type="checkbox" id="fTout" ${prixBorne[id] == null && (prixReseau[b.reseau] != null || UNIQUE.includes(b.reseau)) ? 'checked' : ''}>Appliquer à tout ${esc(b.reseau)}</label><button ${qui} data-act="tarifer" type="submit" id="fOk" hidden style="grid-column:1/-1">Enregistrer ce prix</button>${b.source.startsWith('ton prix') && !b.perso ? `<button ${qui} data-act="rendre" type="button" class="lien" style="grid-column:1/-1;justify-self:start;margin-left:-8px">Oublier mon prix</button>` : ''}</form>
+      <label id="fTous" hidden><input type="checkbox" id="fTout" ${prixBorne[id] == null && (prixReseau[b.reseau] != null || UNIQUE.includes(b.reseau)) ? 'checked' : ''}>Appliquer à tout ${esc(b.reseau)}</label><button ${qui} data-act="tarifer" type="submit" id="fOk" hidden style="grid-column:1/-1">Enregistrer ce prix</button>${b.source.startsWith('ton prix') && !b.perso ? `<button ${qui} data-act="rendre" type="button" class="lien" style="grid-column:1/-1;justify-self:start;margin-left:-8px">Oublier mon prix</button>` : ''}</form>
     <div class="gestes">${i >= 0 ? `<button data-act="remplacer" ${qui}>Remplacer</button><button data-act="retirer" ${qui}>Retirer</button>` : `${x ? `<button class="action" data-act="choisir" ${qui}>${remplace ? 'Choisir à la place' : 'M\'arrêter ici'}</button>` : ''}<button data-act="retirer" ${qui}>Ne plus proposer</button>`}
       <button data-act="voir" ${qui}>Voir sur la carte</button>${b.perso ? `<button data-act="supprimer" ${qui}>Supprimer ma borne</button>` : ''}</div>`;
   if (!d.open) mobile.matches ? d.showModal() : d.show();
-  $('#fPrix').oninput = $('#fTout').onchange = () => { $('#fPrix').setCustomValidity(''); $('#fOk').hidden = false; };
+  $('#fPrix').oninput = $('#fTout').onchange = () => { $('#fPrix').setCustomValidity(''); $('#fOk').hidden = false; $('#fTous').hidden = b.perso && b.reseau === b.nom; };
   if (!mobile.matches) $('#ficheTitre').scrollIntoView({ block: 'nearest' });
   eclairer(id);
 }
@@ -824,9 +829,9 @@ function relancer({ tile }, essai = 1) {
 L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', { maxZoom: 18, attribution: 'Leaflet, © IGN, © OpenStreetMap' }).on('tileloadstart', relancer).addTo(carte);
 const cTrace = L.layerGroup().addTo(carte), cBornes = L.layerGroup().addTo(carte); let marques = {}, ligne = null;
 const boite = (position, html, classe) => { const c = L.control({ position }); c.onAdd = () => { const d = L.DomUtil.create('div', classe); d.innerHTML = html; L.DomEvent.disableClickPropagation(d); return d; }; return c.addTo(carte); };
-boite(mobile.matches ? 'topleft' : 'bottomleft', `<span class="panneau">Autoroute</span><span class="panneau hors">Hors autoroute</span><span>€/kWh${mobile.matches ? '' : ', en blanc si estimé'}</span>`, 'cle');
+boite(mobile.matches ? 'topleft' : 'bottomleft', `<span class="panneau">Autoroute</span><span class="panneau hors">Hors autoroute</span><span>€/kWh, contour : estimé</span>`, 'cle');
 L.control.zoom({ position: 'topright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(carte);
-boite('topright', `<a href="#" class="rec" role="button" data-act="cadrer" title="Voir tout le trajet" aria-label="Voir tout le trajet">${icone('cadrer')}</a>`, 'leaflet-bar');
+boite('topright', `<button type="button" class="rec" data-act="cadrer" title="Voir tout le trajet" aria-label="Voir tout le trajet">${icone('cadrer')}</button>`, 'leaflet-bar');
 const apercu = () => mobile.matches && document.body.dataset.vue === 'trajet'; // téléphone : la carte dépasse au-dessus de la fiche, avec les seuls arrêts
 const cadrer = () => { if (ligne) carte.fitBounds(ligne.getBounds(), apercu() ? { paddingTopLeft: [28, 28], paddingBottomRight: [28, 46], animate: false } : { padding: [44, 44], animate: false }); };
 let vueCarte = null; // endroit regardé dans l'onglet Carte, retrouvé en y revenant
@@ -900,7 +905,7 @@ async function ouvrir(t, neuf) {
 }
 function afficherTrajets() {
   $('#mesTrajets').innerHTML = trajets.length ? '<h2 class="bloc" style="margin-bottom:12px">Mes trajets</h2>' + trajets.map((t, i) => `<div class="garde"><button data-act="ouvrir" data-i="${i}"><span class="bout"><b>${esc(t.nom)}</b><b class="nb">${esc(t.total)}</b></span><span class="petit" style="display:block">${t.arrets.map(x => esc(x.reseau)).join(', ') || 'Aucun arrêt'}, enregistré le ${esc(t.date)}</span></button><button class="rond" data-act="effacer" data-i="${i}" aria-label="Supprimer ${esc(t.nom)}" title="Supprimer">${icone('supprimer')}</button></div>`).join('')
-    : document.body.classList.contains('calcule') ? '' : '<p class="petit">Indique ton départ et ton arrivée. Tu verras quelles bornes choisir, ce que coûtent les recharges et les péages, et ce que tu gagnes à sortir de l\'autoroute.</p>';
+    : document.body.classList.contains('calcule') ? '' : '<p>Tu verras où recharger, ce que coûtent les recharges et les péages, et ce que tu gagnes à sortir de l\'autoroute.</p>';
 }
 $('#nommer').addEventListener('close', () => {
   if ($('#nommer').returnValue !== 'oui') return;
@@ -935,10 +940,10 @@ const actions = {
   },
   oublier: () => { const [v] = versions.splice(courante, 1); courante = -1; voulues = []; recalculer(); return `${v.nom} est supprimé.`; },
   choisir: d => {
-    const b = parId(d.id), x = effet(d.id), ancien = remplace; ecartees.delete(d.id);
+    const b = parId(d.id), x = effet(d.id), ancien = remplace, sautes = ancien ? partis(x).map(b => b.titre).join(' ni ') : ''; ecartees.delete(d.id);
     if (ancien) quittees.add(ancien); quittees.delete(d.id); changer(idsDe(x), [...voulues.filter(i => i !== ancien), d.id]);
     fermerFiche(); if (document.body.dataset.vue === 'bornes') voirVue('trajet');
-    return `Arrêt à ${b.titre}.${bilanActuel()}`;
+    return `Arrêt à ${b.titre}${sautes && `, sans ${sautes}`}.${bilanActuel()}`;
   },
   retirer: d => { // un arrêt : sort de ton trajet, les propositions ne bougent pas. Une autre borne : n'est plus proposée.
     const b = parId(d.id), dedans = mon.includes(d.id), reste = voulues.filter(i => i !== d.id); fermerFiche();
@@ -966,16 +971,17 @@ const actions = {
     dire(`${b.titre} : ${prix2(b)} €/kWh, ${b.source}.${bilanActuel()}`); return false;
   },
   plus: () => { const n = limite; limite += 20; afficherListe(); document.querySelectorAll('.borne .detail')[n]?.focus({ preventScroll: true }); return false; },
-  cocher: d => { const suite = T && suivre(); reseauxExclus.clear(); if (!d.tout) reseauxExclus.add('*'); garder('reseauxExclus', [...reseauxExclus]); if (T) { recalculer(); afficher(); dire(d.tout ? `C'est noté.${suite()}` : 'Coche maintenant les réseaux que tu veux.'); } else afficherReseaux(); return false; },
+  cocher: d => { const suite = T && suivre(), avant = [...reseauxExclus], poser = noms => { reseauxExclus.clear(); noms.forEach(n => reseauxExclus.add(n)); garder('reseauxExclus', noms); if (T) { recalculer(); afficher(); } else afficherReseaux(); }; poser(d.tout ? [] : ['*']); dire(d.tout ? `C'est noté.${suite ? suite() : ''}` : 'Coche maintenant les réseaux que tu veux.', () => poser(avant)); return false; },
   viser: () => { ajouter(); return false; },
   cadrer: () => { cadrer(); return false; },
   voir: d => { const b = parId(d.id); fermerFiche(); if (mobile.matches) voirVue('carte'); carte.setView([b.lat, b.lon], 12, { animate: false }); eclairer(d.id); return false; },
-  supprimer: d => { const i = mesBornes.findIndex(b => b.id === d.id), nom = parId(d.id).titre, avant = instantane(), liste = [...mesBornes], toutes = B; fermerFiche(); if (i >= 0) mesBornes.splice(i, 1); garder('mesBornes', mesBornes); B = B.filter(b => b.id !== d.id); retenir(); mon = mon.filter(i => i !== d.id); voulues = voulues.filter(i => i !== d.id); versions = versions.filter(v => !v.ids.includes(d.id)); courante = -1; recalculer(); dire(`${nom} est supprimée.`, () => { mesBornes.splice(0, Infinity, ...liste); garder('mesBornes', mesBornes); B = toutes; retenir(); avant(); }); },
+  supprimer: d => { const i = mesBornes.findIndex(b => b.id === d.id), nom = parId(d.id).titre, avant = instantane(), liste = [...mesBornes], toutes = B; fermerFiche(); if (i >= 0) mesBornes.splice(i, 1); garder('mesBornes', mesBornes); B = B.filter(b => b.id !== d.id); retenir(); mon = mon.filter(i => i !== d.id); voulues = voulues.filter(i => i !== d.id); versions = versions.filter(v => !v.ids.includes(d.id)); courante = -1; recalculer(); dire(`${nom} est supprimée.`, () => { mesBornes.splice(0, Infinity, ...liste); garder('mesBornes', mesBornes); B = toutes; retenir(); avant(); }, 6e4); },
   agrandir: () => { voirVue('carte'); return false; },
-  regler: () => { voirVue('reglages'); return false; },
+  regler: d => { voirVue('reglages'); if (d.vers) $(d.vers).scrollIntoView(); return false; },
+  modifier: () => { $('#modifier').click(); return false; },
   enregistrer: () => { $('#nommer [name=nom]').value = resumer().nom; $('#nommer').returnValue = ''; $('#nommer').showModal(); $('#nommer [name=nom]').select(); return false; },
   ouvrir: d => { ouvrir(trajets[d.i]); return false; },
-  effacer: d => { const [t] = trajets.splice(d.i, 1), remettre = () => { trajets.splice(d.i, 0, t); garder('trajets', trajets); afficherTrajets(); }; garder('trajets', trajets); afficherTrajets(); dire(`« ${t.nom} » est supprimé.`, remettre); return false; },
+  effacer: d => { const [t] = trajets.splice(d.i, 1), remettre = () => { trajets.splice(d.i, 0, t); garder('trajets', trajets); afficherTrajets(); }; garder('trajets', trajets); afficherTrajets(); dire(`« ${t.nom} » est supprimé.`, remettre, 6e4); return false; },
   partager: () => {
     const t = resumer(true), url = location.href.split('#')[0] + '#t=' + encoderTrajet(t);
     if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: t.nom, url }).catch(() => {});
@@ -1013,6 +1019,9 @@ function montrerCurseurs() {
   montrerVoiture();
 }
 document.addEventListener('input', e => { if (e.target.type === 'range') montrerCurseurs(); });
+// Au doigt, faire défiler la page depuis un curseur ne doit pas le régler
+document.addEventListener('pointerdown', e => { if (e.target.type === 'range') e.target.avant = e.target.value; }, true);
+document.addEventListener('pointercancel', e => { if (e.target.type === 'range') { e.target.value = e.target.avant; montrerCurseurs(); } });
 // Le modèle n'est pas enregistré : il se déduit des trois chiffres, que tu saisis toi-même pour une « Autre voiture »
 const modele = $('#modele'), champsVoiture = ['batterie', 'pmax', 'conso'].map(n => $('#form').elements[n]);
 modele.innerHTML = Object.keys(VOITURES).map(n => `<option>${n}</option>`).join('') + '<option value="">Autre voiture…</option>';
@@ -1023,12 +1032,14 @@ modele.addEventListener('change', () => {
   modele.value ? champsVoiture.forEach((c, i) => c.value = VOITURES[modele.value][i]) : champsVoiture[0].select();
 });
 let largeur = innerWidth; // sur téléphone, la barre d'adresse change la hauteur sans arrêt : seule la largeur compte
-addEventListener('resize', () => { if (innerWidth === largeur) return; largeur = innerWidth; if (T) { fermerFiche(); afficherMonTrajet(evaluer(mon), ref()); } });
+addEventListener('resize', () => { if (innerWidth === largeur) return; largeur = innerWidth; if (T) { fermerFiche(); afficher(); } });
 
 // --- Saisie du trajet ---
-const titrer = () => { $('#titre').textContent = nomOuvert || `${T.a.nom} → ${T.b.nom}`; };
+const titrer = () => { $('#titre').textContent = nomOuvert || (T ? `${T.a.nom} → ${T.b.nom}` : 'Mes recharges'); };
 function remettreLieux(t) { const f = $('#form').elements; [f.de.value, f.vers.value] = t.cle ? JSON.parse(t.cle) : [t.a.nom, t.b.nom]; f.de.lieu = t.a; f.vers.lieu = t.b; } // le formulaire suit le trajet affiché
-$('#modifier').addEventListener('click', () => { tour++; finAttente(); document.body.classList.toggle('edite', !!T); voirVue('trajet'); if (matchMedia('(pointer:fine)').matches) $('#de').focus(); });
+$('#modifier').addEventListener('click', () => {
+  const c = document.body.classList, retour = T && c.contains('charge') && !c.contains('edite'); tour++; finAttente(); if (retour) return $('#fermer').click(); // calcul lancé depuis le résultat : on y revient
+  $('main').scrollTop = 0; scrollTo(0, 0); document.body.classList.toggle('edite', !!T); voirVue('trajet'); if (matchMedia('(pointer:fine)').matches) $('#de').focus(); });
 $('#fermer').addEventListener('click', () => { // rien n'a changé : lieux et batterie du trajet affiché, même après une recherche ratée
   const f = $('#form').elements; remettreLieux(T); for (const k of ['depart', 'arrivee', 'batterie', 'pmax', 'conso']) f[k].value = vu[k]; for (const k of ['froid', 'sansPeage']) f[k].checked = vu[k]; montrerCurseurs(); if ($('#form').checkValidity()) lireForm();
   document.body.classList.remove('edite'); placerCarte(); message(''); titrer(); $('#modifier').focus();
@@ -1071,7 +1082,7 @@ $('#ici').addEventListener('click', () => {
 // --- Calcul ---
 let tour = 0;
 function etape(t, fait) { $('#attente').hidden = false; document.body.classList.add('charge'); $('#modifier').textContent = 'Annuler'; $('#etape').textContent = t; $('.piste i').style.setProperty('--fait', fait); }
-function finAttente() { $('#attente').hidden = true; document.body.classList.remove('charge'); $('#modifier').textContent = 'Modifier'; $('#go').disabled = false; }
+function finAttente() { $('#attente').hidden = true; document.body.classList.remove('charge'); $('#modifier').textContent = 'Modifier'; $('#go').disabled = false; titrer(); }
 function valide() { // un réglage faux est peut-être dans une vue masquée : on y va
   const c = [...$('#form').elements].find(e => !e.validity.valid); if (!c) return true;
   if (!c.closest('header')) { voirVue('reglages'); document.querySelector('details').open = true; }
@@ -1105,12 +1116,12 @@ async function calculer(garde, contre) { // contre : le même trajet avec (ou sa
     B = B.filter(b => b.kw >= V.kwMin || retrouves.includes(b.id));
     calculerPlans(); planChoisi = plans[0].noms[0];
     if (garde) { const ids = [...new Set(retrouves)]; changer(ids, ids); } else mon = plans[0].ids || [];
-    titrer(); finAttente(); montrerTrajet(); retenir(); ((matchMedia('(pointer:fine)').matches && $('#plans [aria-pressed=true]')) || $('#verdict,#monTrajet h2')).focus({ preventScroll: true }); // le lecteur d'écran lit le résultat, le clavier repart des solutions
+    finAttente(); montrerTrajet(); retenir(); ((matchMedia('(pointer:fine)').matches && $('#plans [aria-pressed=true]')) || $('#verdict,#monTrajet h2')).focus({ preventScroll: true }); // le lecteur d'écran lit le résultat, le clavier repart des solutions
     if (perdus.length) message(`Introuvable dans les données actuelles : ${perdus.join(', ')}. Choisis un autre arrêt.`);
   } catch (x) {
     if (x === 'perime' || moi !== tour) return; // une autre recherche, ou « Modifier », a pris la suite
     console.warn(x); finAttente(); if (T) document.body.classList.add('edite');
-    message(`Calcul interrompu : ${raison(x)} Corrige ou réessaie dans un instant.`);
+    const r = raison(x); message(`Calcul interrompu : ${r}${x.champ ? ' Vérifie le nom, ou choisis une suggestion.' : /ne répond pas|connexion|service/.test(r) ? ' Réessaie dans un instant.' : ''}`);
     if (x.champ) { x.champ.setAttribute('aria-invalid', true); if (matchMedia('(pointer:fine)').matches) x.champ.focus(); } // au doigt, le clavier cacherait le message
   }
 }
