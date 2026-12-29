@@ -742,7 +742,7 @@ function verdict(r, a) {
   const e = total(a) - total(r), m = Math.round(r.minutes) - Math.round(a.minutes);
   if (auto) {
     const p = [plans[0], plans.find(p => p.noms.includes('Moins cher'))].find(p => p?.ids && !p.noms.includes(AUTO)), c = p && evaluer(p.ids), gain = c ? total(r) - total(c) : 0, dm = c ? Math.round(c.minutes) - Math.round(r.minutes) : 0;
-    return gain >= .01 ? `Tu recharges sur l'autoroute. ${tropTot(c.etapes[0].borne, V) ? 'En rechargeant dès le départ' : 'Ailleurs'}, tu gagnerais <b>${eur(gain)}</b>${dm > 0 ? ` pour ${duree(dm)} de plus${p !== plans[0] && gain / dm * 60 < V.valeur ? ' : trop peu' : ''}` : dm < 0 ? ` et ${duree(-dm)}` : ''}.` : 'Tu recharges sur l\'autoroute, et c\'est le bon choix : ailleurs, tu ne gagnerais rien.';
+    return gain >= .01 ? `Tu recharges sur l'autoroute. ${tropTot(c.etapes[0].borne, V) ? 'En rechargeant dès le départ' : 'Ailleurs'}, tu gagnerais <b>${eur(gain)}</b>${dm > 0 ? ` pour ${duree(dm)} de plus${p !== plans[0] && gain / dm * 60 < V.valeur ? ' : trop peu' : ''}` : dm < 0 ? ` et ${duree(-dm)}` : ''}.` : `Tu recharges sur l'autoroute.${plans.filter(p => p.ids).length > 1 ? '' : ' Un seul trajet proposé : avec tes réglages, les autres ne font pas gagner assez.'}`;
   }
   if (e >= .01 && m > 0) return `En sortant de l'autoroute, tu gagnes <b>${eur(e)}</b> pour <b>${duree(m)}</b> de plus.${e / m * 60 >= V.valeur ? ' <b class="mieux nb">Ça vaut le coup.</b>' : ''}`; // sous ta limite, on se tait : c'est quand même le trajet conseillé
   if (e >= .01) return `Tu gagnes <b class="mieux">${eur(e)}</b>${m < 0 ? ` et <b class="mieux">${duree(-m)}</b>` : ''} par rapport aux bornes de l'autoroute${m < 0 ? '' : ', sans perdre de temps'}.`;
