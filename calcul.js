@@ -184,14 +184,22 @@ function decoderTrajet(txt) {
 
 // Google Maps limite les étapes d'un lien (3 dans un navigateur mobile, 9 ailleurs) : un long trajet donne plusieurs liens.
 // Les suivants partent de la position du moment, puisqu'on les ouvre une fois à la borne.
-function liensMaps(a, b, arrets, max) {
+function liensMaps(a, b, arrets, max, sansPeage) {
   const p = x => `${x.lat},${x.lon}`, points = [...arrets, b], liens = [];
   for (let i = 0; i < points.length; i += max + 1) {
     const bout = points.slice(i, i + max + 1), via = bout.slice(0, -1);
-    liens.push({ de: i + 1, a: Math.min(i + max + 1, arrets.length), url: 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: 1, travelmode: 'driving',
+    liens.push({ de: i + 1, a: Math.min(i + max + 1, arrets.length), url: 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: 1, travelmode: 'driving', ...(sansPeage ? { avoid: 'tolls' } : {}),
       ...(i || a.nom === 'Ma position' ? {} : { origin: p(a) }), destination: p(bout.at(-1)), ...(via.length ? { waypoints: via.map(p).join('|') } : {}) }) });
   }
   return liens;
 }
 
-if (typeof module !== 'undefined') module.exports = { conseiller, tropTot, VOITURES, sansRecharger, liensMaps, lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet };
+// Tracé compressé de Valhalla (« encoded polyline », 6 décimales)
+function decoderTrace(txt) {
+  const pts = []; let i = 0, lat = 0, lon = 0;
+  const lire = () => { let n = 0, d = 0, o; do { o = txt.charCodeAt(i++) - 63; n |= (o & 31) << d; d += 5; } while (o >= 32); return n & 1 ? ~(n >> 1) : n >> 1; };
+  while (i < txt.length) { lat += lire(); lon += lire(); pts.push({ lat: lat / 1e6, lon: lon / 1e6 }); }
+  return pts;
+}
+
+if (typeof module !== 'undefined') module.exports = { decoderTrace, conseiller, tropTot, VOITURES, sansRecharger, liensMaps, lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet };

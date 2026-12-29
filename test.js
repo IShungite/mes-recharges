@@ -1,5 +1,5 @@
 // node test.js
-const a = require('assert'), { conseiller, tropTot, VOITURES, sansRecharger, liensMaps, lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet } = require('./calcul.js');
+const a = require('assert'), { decoderTrace, conseiller, tropTot, VOITURES, sansRecharger, liensMaps, lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet } = require('./calcul.js');
 const proche = (x, y, t = 1e-6) => a(Math.abs(x - y) <= t, `${x} != ${y}`);
 
 for (const [t, p] of [['0,39€ / kWh', .39], ['HPC 49cts/Kwh', .49], ['59 cts/kWh', .59], ['0.69€ / kwh', .69],
@@ -95,6 +95,14 @@ for (const [km, depart, reste, assez] of [[150, 80, 30, 80], [200, 80, 13.5, 90]
 for (const [km, depart, tot] of [[19, 30, true], [21, 30, false], [49, 80, true], [51, 80, false]]) a.strictEqual(tropTot({ km }, { batterie: 50, conso: 20, depart }), tot);
 // Éviter une recharge trop tôt ne doit jamais coûter plus de 1 €
 for (const [prix, choix] of [[.41, 'tard'], [.9, 'tot']]) a.strictEqual(ids(conseiller({ km: 250, min: 160 }, [{ ...pasChere, id: 'tot', km: 45, prix: .4 }, { ...pasChere, id: 'tard', km: 150, prix }], v, 30)), choix);
+// Tracé compressé : encodé ici à la main, relu à l'identique (sud et ouest compris)
+{
+  const code = n => { let v = n < 0 ? ~(n << 1) : n << 1, s = ''; while (v >= 32) { s += String.fromCharCode((32 | v & 31) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };
+  const P = [[45.7772, 3.0863], [45.764, 4.8357], [-1.5, -4.102]]; let av = [0, 0];
+  const txt = P.map(p => { const e = p.map(x => Math.round(x * 1e6)), s = code(e[0] - av[0]) + code(e[1] - av[1]); av = e; return s; }).join('');
+  a.deepStrictEqual(decoderTrace(txt), P.map(([lat, lon]) => ({ lat, lon })));
+}
+for (const x of [true, undefined]) a.strictEqual(new URL(liensMaps({ nom: 'x', lat: 1, lon: 1 }, { lat: 2, lon: 2 }, [], 3, x)[0].url).searchParams.get('avoid'), x ? 'tolls' : null);
 a.deepStrictEqual(VOITURES['MG4 64 kWh'], [MG4.batterie, MG4.pmax, MG4.conso]); // les anciens réglages restent reconnus
 for (const x of Object.values(VOITURES)) a(x.length === 3 && x[0] > 20 && x[1] > 30 && x[2] > 10 && x[2] < 35);
 console.log('OK');
