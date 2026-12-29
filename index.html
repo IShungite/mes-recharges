@@ -788,7 +788,7 @@ function fiche(id) {
     <form class="tarif" ${i < 0 ? '' : 'style="margin-top:14px"'}><input id="fPrix" class="prix" inputmode="decimal" value="${prix2(b)}" aria-label="Prix au kWh" autocomplete="off"><span>€/kWh <span class="petit" style="display:block">${esc(b.source)}</span></span>
       <label ${b.perso && b.reseau === b.nom ? 'hidden' : ''}><input type="checkbox" id="fTout" ${prixBorne[id] == null && (prixReseau[b.reseau] != null || UNIQUE.includes(b.reseau)) ? 'checked' : ''}>Appliquer à tout ${esc(b.reseau)}</label><button ${qui} data-act="tarifer" type="submit" id="fOk" hidden style="grid-column:1/-1">Enregistrer ce prix</button>${b.source.startsWith('ton prix') && !b.perso ? `<button ${qui} data-act="rendre" type="button" class="lien" style="grid-column:1/-1;justify-self:start;margin-left:-8px">Oublier mon prix</button>` : ''}</form>
     <div class="gestes">${i >= 0 ? `<button data-act="remplacer" ${qui}>Remplacer</button><button data-act="retirer" ${qui}>Retirer</button>` : `${x ? `<button class="action" data-act="choisir" ${qui}>${remplace ? 'Choisir à la place' : 'M\'arrêter ici'}</button>` : ''}<button data-act="retirer" ${qui}>Ne plus proposer</button>`}
-      <button data-act="voir" ${qui}>Voir sur la carte</button><button data-act="manger" ${qui}>Où manger autour</button>${b.perso ? `<button data-act="supprimer" ${qui}>Supprimer ma borne</button>` : ''}</div>`;
+      <button data-act="voir" ${qui}>Voir sur la carte</button>${b.perso ? `<button data-act="supprimer" ${qui}>Supprimer ma borne</button>` : ''}</div>`;
   if (!d.open) mobile.matches ? d.showModal() : d.show();
   $('#fPrix').oninput = $('#fTout').onchange = () => { $('#fPrix').setCustomValidity(''); $('#fOk').hidden = false; };
   if (!mobile.matches) $('#ficheTitre').scrollIntoView({ block: 'nearest' });
@@ -946,7 +946,6 @@ const actions = {
     dire(`${b.titre} : ${prix2(b)} €/kWh, ${b.source}.${bilanActuel()}`); return false;
   },
   plus: () => { const n = limite; limite += 20; afficherListe(); document.querySelectorAll('.borne .detail')[n]?.focus({ preventScroll: true }); return false; },
-  manger: d => { const b = parId(d.id); window.open(`https://www.google.com/maps/search/restaurant/@${b.lat},${b.lon},16z`, '_blank', 'noopener'); return false; },
   cocher: d => { const suite = T && suivre(); reseauxExclus.clear(); if (!d.tout) reseauxExclus.add('*'); garder('reseauxExclus', [...reseauxExclus]); if (T) { recalculer(); afficher(); dire(d.tout ? `C'est noté.${suite()}` : 'Coche maintenant les réseaux que tu veux.'); } else afficherReseaux(); return false; },
   viser: () => { ajouter(); return false; },
   cadrer: () => { cadrer(); return false; },
