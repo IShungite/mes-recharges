@@ -300,6 +300,7 @@ dialog{margin:auto 0 0;width:100%;max-width:none;border-radius:18px 18px 0 0;pad
     <h2 style="margin-bottom:12px">Tes préférences</h2>
     <label class="reglage">Je fais 10 min de plus si je gagne au moins <output></output><input form="form" name="valeur" aria-label="Gain minimum pour 10 min de plus" type="range" min="6" max="120" step="6" value="30" data-unite=" €" data-diviseur="6"></label>
     <label class="reglage">Détour maximum par borne : <output></output><input form="form" name="detourMax" aria-label="Détour maximum par borne" type="range" min="2" max="30" step="1" value="12" data-unite=" min"></label>
+    <label class="reglage">Chaque recharge dure au moins : <output></output><input form="form" name="arretMin" aria-label="Durée minimale d'une recharge" type="range" min="0" max="40" step="5" value="20" data-unite=" min"></label>
     <label class="reglage coche"><span>Temps froid<small>15 % de conso en plus, charge 20 % plus lente (estimation)</small></span><input type="checkbox" name="froid" form="form"></label>
     <details>
       <summary><svg class="i"><use href="#i-plus"/></svg>Voiture et calcul</summary>
@@ -336,7 +337,7 @@ dialog{margin:auto 0 0;width:100%;max-width:none;border-radius:18px 18px 0 0;pad
 </form></dialog>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="calcul.js?v=2"></script>
+<script src="calcul.js?v=3"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -636,11 +637,14 @@ function ruban(r, anime) {
     arrets += `<g class="r-stop" style="--k:${(e.borne.km / T.km).toFixed(2)}" data-act="fiche" data-id="${esc(e.borne.id)}">${hors ? `<path class="r-sortie" d="M${k - 24},${R} C${k - 12},${R} ${k - 14},${cy} ${k},${cy} S${k + 12},${R} ${k + 24},${R}"/>` : ''}<circle cx="${k}" cy="${cy}" r="22" fill="transparent"/><circle cx="${k}" cy="${cy}" r="13" fill="var(--${hors ? 'vert' : 'bleu'})" stroke="#fff" stroke-width="2"/>${texte(k, cy + 5, i + 1, 'r-n')}</g>`;
   });
   trace += ` ${x(T.km)},${y(r.arrivee)} ${x(T.km)},100`;
+  const sorties = r.etapes.filter(e => !e.borne.autoroute).map(e => x(e.borne.km)); let debut = g - 6, bout = L - g + 6; // textes décalés si une bretelle passe dessus
+  for (const k of sorties) if (k - 20 < debut + 46 && k + 20 > debut) debut = k + 20;
+  for (const k of sorties.reverse()) if (k + 20 > bout - 52 && k - 20 < bout) bout = k - 20;
   return `<svg id="ruban" class="${anime ? 'roule' : ''}" viewBox="0 0 ${L} 176" role="img" aria-label="Batterie : départ à ${nb(V.depart)} %, ${r.etapes.map((e, i) => `arrêt ${i + 1} de ${nb(e.arrivee)} à ${nb(e.depart)} %, `).join('')}arrivée à ${nb(r.arrivee)} %">
     <polygon class="r-batt" points="${trace}"/><line class="r-seuil" x1="${g}" x2="${L - g}" y1="${y(V.mini)}" y2="${y(V.mini)}"/>
     <line class="r-route" x1="${g}" x2="${L - g}" y1="${R}" y2="${R}"/><line class="r-axe" x1="${g}" x2="${L - g}" y1="${R}" y2="${R}"/>
     ${texte(x(0) + 6, y(V.depart) - 6, nb(V.depart) + ' %')}${haut}${texte(x(T.km) - 6, y(r.arrivee) - 6, nb(r.arrivee) + ' %')}${arrets}
-    <text class="g" x="${g - 6}" y="150" style="text-anchor:start">Départ</text><text class="g" x="${L - g + 6}" y="150" style="text-anchor:end">${nb(T.km)} km</text></svg>`;
+    <text class="g" x="${debut}" y="150" style="text-anchor:start">Départ</text><text class="g" x="${bout}" y="150" style="text-anchor:end">${nb(T.km)} km</text></svg>`;
 }
 
 function verdict(r, a) {

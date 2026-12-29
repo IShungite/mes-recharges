@@ -50,11 +50,21 @@ a(/^[\w-]+$/.test(encoderTrajet(lien)));
 for (const x of ['', '%%%', 'abc', encoderTrajet(null), encoderTrajet({}), encoderTrajet({ ...lien, arrets: 'x' }), encoderTrajet({ ...lien, a: { nom: 'x', lat: '1', lon: 2 } }), encoderTrajet({ ...lien, b: { nom: 'x', lat: 99, lon: 2 } })]) a.strictEqual(decoderTrajet(x), null);
 a.deepStrictEqual(decoderTrajet(encoderTrajet({ ...lien, reglages: { depart: 80, x: '<b>', 'a b': 1 }, autre: 1 })), { ...lien, reglages: { depart: 80 } });
 
+// Pas d'arrêt d'une minute : chaque charge dure au moins arretMin (ou remplit la batterie), et un trajet faisable le reste
+for (const arretMin of [0, 10, 20, 30]) for (let km = 150; km <= 900; km += 50) {
+  const B = Array.from({ length: 18 }, (_, i) => ({ id: i, km: 50 * i + 27, detourMin: 1 + i % 4, detourKm: 1, prix: .3 + i % 5 * .06, kw: 200 })), w = { ...v, depart: 90, arretMin };
+  const r = optimiser({ km, min: km * .6 }, B.filter(b => b.km < km), w, 30); a(r, `${km} km infaisable avec ${arretMin} min`);
+  for (const e of r.etapes) a(e.charge >= arretMin - 1e-6 || e.depart === 100, `charge de ${e.charge} min`);
+}
+
+// Une borne choisie à la main sert vraiment, même quand une autre suffisait
+for (const id of ['chere', 'pasChere']) for (const h of [5, 300]) { const e = optimiser(t, [chere, pasChere], { ...v, arretMin: 20 }, h, [id]).etapes; a.deepStrictEqual([e.length, e[0].borne.id, e[0].charge >= 20], [1, id, true]); }
+
 // Force brute : l'optimiseur trouve bien le minimum parmi tous les sous-ensembles d'arrêts
-let g = 7; const alea = () => (g = g * 16807 % 2147483647) / 2147483647;
+const voiture = v; let g = 7; const alea = () => (g = g * 16807 % 2147483647) / 2147483647;
 for (let n = 0; n < 40; n++) {
   const B = Array.from({ length: 6 }, (_, i) => ({ id: i, km: 40 + alea() * 420, detourMin: alea() * 10, detourKm: alea() * 6, prix: .25 + alea() * .5, kw: 50 + alea() * 300, frais: alea() < .5 ? 0 : alea() * 3 }));
-  const T = { km: 500, min: 300 }, h = 5 + alea() * 100, score = r => r ? r.cout + r.frais + r.minutes * h / 60 : Infinity;
+  const v = { ...voiture, arretMin: n % 3 * 10 }, T = { km: 500, min: 300 }, h = 5 + alea() * 100, score = r => r ? r.cout + r.frais + r.minutes * h / 60 : Infinity;
   let best = Infinity;
   for (let m = 0; m < 64; m++) { const S = B.filter((_, i) => m >> i & 1); best = Math.min(best, score(optimiser(T, S, v, h, S.map(b => b.id)))); }
   const o = score(optimiser(T, B, v, h));

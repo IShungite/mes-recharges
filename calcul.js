@@ -50,7 +50,15 @@ function aller(trajet, bornes, v, eurHeure, verrou) {
   const fin = N.length - 1, table = x => N.map(() => new Float64Array(NIV + 1).fill(x));
   const A = table(Infinity), D = table(Infinity); // en arrivant, en repartant
   const venu = N.map(() => new Array(NIV + 1)), charge = N.map(() => new Int16Array(NIV + 1));
-  const unPas = (i, s) => v.batterie * PAS / 100 * N[i].prix + minutesPas(s * PAS, v, N[i].kw) * val; // charger de s à s + 1
+  const passer = s => !v.arretMin || s === NIV; // repartir sans charger : seulement sans durée minimale, ou batterie pleine
+  // Charger de s à t coûte C[t] - C[s]. Une charge dure au moins v.arretMin minutes, sauf batterie pleine : des arrêts d'une minute
+  // seraient parfois optimaux sur le papier. plafond[t] : niveau d'arrivée le plus haut qui permet de repartir à t, -1 si aucun.
+  const recharge = i => {
+    const C = new Float64Array(NIV + 1), M = new Float64Array(NIV + 1), plafond = new Int16Array(NIV + 1).fill(-1);
+    for (let s = 0; s < NIV; s++) { const m = minutesPas(s * PAS, v, N[i].kw); M[s + 1] = M[s] + m; C[s + 1] = C[s] + v.batterie * PAS / 100 * N[i].prix + m * val; }
+    for (let t = 1, s = -1; t <= NIV; t++) { while (s + 1 < t && M[t] - M[s + 1] >= (v.arretMin || 0)) s++; plafond[t] = t === NIV ? NIV - 1 : s; }
+    return { C, plafond };
+  };
   // Arrondis cumulés depuis le départ : couper un trajet en deux ne doit jamais faire gagner de batterie
   const pos = N.map(n => Math.round(pctPour(n.km, v) / PAS)), ecart = N.map(n => Math.round(pctPour(n.detourKm / 2, v) / PAS));
   const troncons = (i, f) => { // chaque prochain arrêt possible, sans sauter un arrêt obligatoire
@@ -62,12 +70,11 @@ function aller(trajet, bornes, v, eurHeure, verrou) {
   };
   A[0][Math.floor(v.depart / PAS)] = 0;
   for (let i = 0; i < fin; i++) {
-    for (let s = 0; s <= NIV; s++) {
-      D[i][s] = A[i][s]; charge[i][s] = s;
-      if (i && s) {
-        const c = D[i][s - 1] + unPas(i, s - 1);
-        if (c < D[i][s]) { D[i][s] = c; charge[i][s] = charge[i][s - 1]; }
-      }
+    const { C, plafond } = i ? recharge(i) : {};
+    for (let s = 0, k = 0, m = 0; s <= NIV; s++) {
+      D[i][s] = i && !passer(s) ? Infinity : A[i][s]; charge[i][s] = s;
+      if (i) for (; k <= plafond[s]; k++) if (A[i][k] - C[k] < A[i][m] - C[m]) m = k; // meilleure arrivée possible
+      if (i && plafond[s] >= 0 && A[i][m] - C[m] + C[s] < D[i][s]) { D[i][s] = A[i][m] - C[m] + C[s]; charge[i][s] = m; }
     }
     troncons(i, (j, conso, bas, extra) => {
       for (let s = bas; s <= NIV; s++) {
@@ -76,13 +83,13 @@ function aller(trajet, bornes, v, eurHeure, verrou) {
       }
     });
   }
-  return { N, fin, A, venu, charge, table, unPas, troncons };
+  return { N, fin, A, venu, charge, table, recharge, passer, troncons };
 }
 
 /* Meilleure façon de faire le trajet en minimisant  €  +  temps x valeur du temps.
    trajet   {km, min}
    bornes   [{id, km, detourMin, detourKm, prix, kw, frais}]  (frais = € fixes de l'arrêt, ex. péage de sortie)
-   voiture  {batterie, conso, pmax, depart, mini, arrivee, fixe}  (% ; fixe = minutes perdues par arrêt)
+   voiture  {batterie, conso, pmax, depart, mini, arrivee, fixe, arretMin}  (% ; fixe = minutes perdues par arrêt, arretMin = durée minimale d'une charge)
    verrou   ids des arrêts obligatoires
    Retour   {etapes, cout, frais, minutes, arrivee} ou null si infaisable. */
 function optimiser(trajet, bornes, voiture, eurHeure, verrou = []) {
@@ -111,14 +118,17 @@ function optimiser(trajet, bornes, voiture, eurHeure, verrou = []) {
 // Pour chaque borne : meilleur trajet complet qui s'y arrête. Map id -> { cout (€ + temps), utile (on y recharge vraiment) }, cout Infinity si impossible.
 // Une passe aller et une passe retour, au lieu d'une optimisation par borne.
 function coutsVia(trajet, bornes, v, eurHeure, verrou = []) {
-  const { N, fin, A, table, unPas, troncons } = aller(trajet, bornes, v, eurHeure, verrou), G = table(Infinity), via = new Map(); // G : reste à payer en arrivant
+  const { N, fin, A, table, recharge, passer, troncons } = aller(trajet, bornes, v, eurHeure, verrou), G = table(Infinity), via = new Map(); // G : reste à payer en arrivant
   G[fin].fill(0);
   for (let i = fin - 1; i > 0; i--) {
     troncons(i, (j, conso, bas, extra) => { for (let s = bas; s <= NIV; s++) G[i][s] = Math.min(G[i][s], extra + G[j][s - conso]); });
     let cout = Infinity, utile = false;
-    for (let s = NIV; s >= 0; s--) {
-      const charge = s < NIV ? G[i][s + 1] + unPas(i, s) : Infinity, ici = charge < G[i][s];
-      if (ici) G[i][s] = charge;
+    const { C, plafond } = recharge(i), sans = G[i].slice(); // sans : repartir au même niveau
+    for (let s = NIV, t = NIV, mieux = Infinity; s >= 0; s--) {
+      for (; t > s && plafond[t] >= s; t--) mieux = Math.min(mieux, sans[t] + C[t]);
+      if (!passer(s)) G[i][s] = Infinity;
+      const ici = mieux - C[s] < G[i][s];
+      if (ici) G[i][s] = mieux - C[s];
       if (A[i][s] + G[i][s] < cout) { cout = A[i][s] + G[i][s]; utile = ici; }
     }
     via.set(N[i].id, { cout, utile });
