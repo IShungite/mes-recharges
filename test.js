@@ -1,5 +1,5 @@
 // node test.js
-const a = require('assert'), { liensMaps, lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet } = require('./calcul.js');
+const a = require('assert'), { VOITURES, sansRecharger, liensMaps, lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet } = require('./calcul.js');
 const proche = (x, y, t = 1e-6) => a(Math.abs(x - y) <= t, `${x} != ${y}`);
 
 for (const [t, p] of [['0,39€ / kWh', .39], ['HPC 49cts/Kwh', .49], ['59 cts/kWh', .59], ['0.69€ / kwh', .69],
@@ -87,4 +87,10 @@ for (const max of [3, 9]) for (let n = 0; n <= 12; n++) {
   a.deepStrictEqual(q.flatMap((s, i) => [...via[i], s.get('destination')]), [...S, pt(99)].map(x => `${x.lat},0`));
   a.deepStrictEqual(q.map(s => s.get('origin')), q.map((_, i) => i ? null : '0,0'));
 }
+// Sans recharger : reste à l'arrivée, et batterie au départ qui suffirait
+for (const [km, depart, reste, assez] of [[150, 80, 30, 80], [200, 80, 13.5, 90], [230, 80, 3.5, 100], [320, 80, null, null]]) {
+  const x = sansRecharger({ km, min: 200 }, { ...v, depart }); a.deepStrictEqual(x, { arrivee: reste, depart: assez });
+}
+a.deepStrictEqual(VOITURES['MG4 64 kWh'], [MG4.batterie, MG4.pmax, MG4.conso]); // les anciens réglages restent reconnus
+for (const x of Object.values(VOITURES)) a(x.length === 3 && x[0] > 20 && x[1] > 40 && x[2] > 10 && x[2] < 35);
 console.log('OK');

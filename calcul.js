@@ -25,6 +25,11 @@ function lireTarif(txt) {
 // MG4 EV restylée 2026, 64 kWh LFP, 190 ch. Utile, pointe DC et WLTP (17,6) : fiches L'argus et ADAC.
 // conso : estimation à 130 km/h (aucune mesure publiée pour cette version, l'ancienne 64 kWh est donnée à 24,0).
 const MG4 = { batterie: 61.7, pmax: 154, conso: 23 };
+// Batterie utile (kWh), pointe DC (kW), consommation à 130 km/h (kWh/100 km). Autres que la MG4 2026 : fiches EV Database lues le 29/12/2026,
+// conso « Highway, Mild » multipliée par 23/18,7, rapport entre notre estimation et leur chiffre pour la MG4. Estimation, corrigeable dans les réglages.
+const VOITURES = { 'MG4 64 kWh': [MG4.batterie, MG4.pmax, MG4.conso], 'Citroën ë-C3 44 kWh': [43.8, 97, 23.4], 'Fiat 500e 42 kWh': [37.3, 85, 21.3], 'Hyundai Ioniq 5 84 kWh': [80, 263, 23.7], 'Hyundai Kona 65 kWh': [65.4, 105, 22.6], 'Kia EV3 grande autonomie': [78, 135, 22.9],
+  'Peugeot e-2008 54 kWh': [50.8, 107, 22.8], 'Renault 5 52 kWh': [52, 101, 20.9], 'Renault Megane 60 kWh': [60, 129, 20.5], 'Renault Scenic 87 kWh': [87, 150, 24.4], 'Skoda Elroq 85': [77, 165, 22.9],
+  'Tesla Model 3 Propulsion': [60, 175, 16.6], 'Tesla Model Y Propulsion': [60, 175, 20.8], 'Tesla Model Y grande autonomie': [75, 250, 20.9] };
 // ponytail: forme de courbe supposée, calée sur le seul chiffre publié (10-80 % en 25 min) ; à remplacer par une courbe mesurée
 function puissance(soc, voiture, pBorne) {
   const f = soc < 30 ? 1 : soc < 80 ? 1 - (soc - 30) / 50 * 0.68 : 0.32 - (soc - 80) / 20 * 0.24;
@@ -136,6 +141,13 @@ function coutsVia(trajet, bornes, v, eurHeure, verrou = []) {
   return via;
 }
 
+// Sans aucun arrêt : batterie restante à l'arrivée (null si elle est vide avant), et batterie au départ (par pas de 5 %) qui suffirait, null si même 100 % ne suffit pas
+function sansRecharger(trajet, v) {
+  let depart = null;
+  for (let d = Math.ceil(v.depart / 5) * 5; d <= 100 && depart == null; d += 5) if (optimiser(trajet, [], { ...v, depart: d }, 0)) depart = d;
+  return { arrivee: optimiser(trajet, [], { ...v, arrivee: 0 }, 0)?.arrivee ?? null, depart };
+}
+
 // Pourquoi une liste d'arrêts imposée ne passe pas : premier tronçon trop long, même en chargeant à 100 %.
 function tronconImpossible(trajet, bornes, v) {
   const pts = [{ km: 0, detourKm: 0 }, ...[...bornes].sort((a, b) => a.km - b.km), { km: trajet.km, detourKm: 0 }];
@@ -175,4 +187,4 @@ function liensMaps(a, b, arrets, max) {
   return liens;
 }
 
-if (typeof module !== 'undefined') module.exports = { liensMaps, lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet };
+if (typeof module !== 'undefined') module.exports = { VOITURES, sansRecharger, liensMaps, lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet };
