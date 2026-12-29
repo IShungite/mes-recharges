@@ -134,7 +134,7 @@ main{grid-area:vues;overflow-y:auto;padding:16px 16px 32px}
 .arret .petit{margin-top:4px}
 .bloc{margin-top:28px}
 .sorties{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:16px;border-top:1px solid var(--trait)}
-.sorties .action{grid-column:1/-1;min-height:50px;font-size:1.0625rem}
+.sorties .action,.sorties .suite,.sorties .note{grid-column:1/-1}.sorties .action{min-height:50px;font-size:1.0625rem}
 .sorties button,.avec{display:flex;gap:8px;align-items:center;justify-content:center}
 .sorties button span,.avec span{padding-top:2px}
 .garde{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-top:1px solid var(--trait)}
@@ -336,7 +336,7 @@ dialog{margin:auto 0 0;width:100%;max-width:none;border-radius:18px 18px 0 0;pad
 </form></dialog>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="calcul.js"></script>
+<script src="calcul.js?v=2"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -573,6 +573,7 @@ function effet(id) { // meilleur trajet passant par cette borne ; ses autres arr
 
 // --- Affichage ---
 const mobile = matchMedia('(max-width:740px)');
+const etapesMaps = () => liensMaps(T.a, T.b, dansOrdre(mon), matchMedia('(pointer:coarse)').matches ? 3 : 9);
 function voirVue(v, histoire = true) {
   if (v !== 'bornes' && v !== 'carte' && remplace) { remplace = null; effets.clear(); listePerimee = true; }
   if (document.body.dataset.vue === v) return;
@@ -669,7 +670,8 @@ function afficherMonTrajet(r, a) {
     ${e.kwh ? `<div>${nb(e.arrivee)} → ${nb(e.depart)} % en ${duree(e.charge)}</div>` : e.kwh === 0 ? '<div>Pas besoin de recharger ici, tu peux retirer cet arrêt.</div>' : ''}
     <div class="petit">${panneau(b)} ${detour(b)}, <span class="nb">${prix2(b)} €/kWh</span>${devine(b) ? ' <b class="alerte">estimé</b>' : ''}</div>
     <div class="rang"><button data-act="remplacer" data-id="${esc(b.id)}">Remplacer</button><button data-act="retirer" data-id="${esc(b.id)}">Retirer</button><button class="lien" data-act="fiche" data-id="${esc(b.id)}" aria-label="Détails et prix, ${esc(b.titre)}">Détails</button></div></div></article>`; }).join('');
-  if (r) h += `<div class="sorties"><button class="action" data-act="maps">${icone('gps')}<span>Ouvrir dans Google Maps</span></button><button data-act="enregistrer">${icone('garder')}<span>Enregistrer</span></button><button data-act="partager">${icone('lien')}<span>Partager</span></button></div>`;
+  const liens = r ? etapesMaps() : [], arretsDe = l => l.de > l.a ? 'l\'arrivée' : (l.de === l.a ? `arrêt ${l.a}` : `arrêts ${l.de} ${l.a - l.de > 1 ? 'à' : 'et'} ${l.a}`) + (l === liens.at(-1) ? ', puis arrivée' : '');
+  if (r) h += `<div class="sorties">${liens.map((l, i) => `<button class="${i ? 'suite' : 'action'}" data-act="maps" data-etape="${i}">${icone('gps')}<span>${liens.length < 2 ? 'Ouvrir dans Google Maps' : `${i ? 'Suite' : 'Google Maps'} : ${arretsDe(l)}`}</span></button>`).join('')}${liens.length > 1 ? `<p class="note petit">Google Maps limite le nombre d'étapes. Une fois à l'arrêt ${liens[0].a}, reviens ici ouvrir la suite.</p>` : ''}<button data-act="enregistrer">${icone('garder')}<span>Enregistrer</span></button><button data-act="partager">${icone('lien')}<span>Partager</span></button></div>`;
   h += `<div class="rang" style="margin-top:6px">${courante >= 0 ? `<button class="lien" data-act="oublier">Supprimer « ${esc(versions[courante].nom)} »</button>` : ''}${ecartees.size ? `<button class="lien" data-act="reintegrer">Reproposer ${ecartees.size > 1 ? `les ${ecartees.size} bornes retirées` : 'la borne retirée'}</button>` : ''}</div>`;
   $('#monTrajet').innerHTML = h;
 }
@@ -865,7 +867,7 @@ const actions = {
     else navigator.clipboard.writeText(url).then(() => dire('Lien copié. Il contient ton départ, ton arrivée et tes arrêts.'), () => prompt('Copie ce lien', url));
     return false;
   },
-  maps: () => { const p = x => `${x.lat},${x.lon}`; open('https://www.google.com/maps/dir/?' + new URLSearchParams({ api: 1, travelmode: 'driving', ...(T.a.nom === 'Ma position' ? {} : { origin: p(T.a) }), destination: p(T.b), ...(mon.length ? { waypoints: dansOrdre(mon).map(p).join('|') } : {}) }), '_blank', 'noopener'); return false; },
+  maps: ({ etape = 0 } = {}) => { open(etapesMaps()[etape].url, '_blank', 'noopener'); return false; },
 };
 document.addEventListener('click', e => {
   const v = e.target.closest('nav button'); if (v) return voirVue(v.dataset.vue);

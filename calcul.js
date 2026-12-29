@@ -153,4 +153,16 @@ function decoderTrajet(txt) {
   } catch { return null; }
 }
 
-if (typeof module !== 'undefined') module.exports = { lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet };
+// Google Maps limite les étapes d'un lien (3 dans un navigateur mobile, 9 ailleurs) : un long trajet donne plusieurs liens.
+// Les suivants partent de la position du moment, puisqu'on les ouvre une fois à la borne.
+function liensMaps(a, b, arrets, max) {
+  const p = x => `${x.lat},${x.lon}`, points = [...arrets, b], liens = [];
+  for (let i = 0; i < points.length; i += max + 1) {
+    const bout = points.slice(i, i + max + 1), via = bout.slice(0, -1);
+    liens.push({ de: i + 1, a: Math.min(i + max + 1, arrets.length), url: 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: 1, travelmode: 'driving',
+      ...(i || a.nom === 'Ma position' ? {} : { origin: p(a) }), destination: p(bout.at(-1)), ...(via.length ? { waypoints: via.map(p).join('|') } : {}) }) });
+  }
+  return liens;
+}
+
+if (typeof module !== 'undefined') module.exports = { liensMaps, lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet };
