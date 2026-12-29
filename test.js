@@ -1,5 +1,5 @@
 // node test.js
-const a = require('assert'), { tropTot, VOITURES, sansRecharger, liensMaps, lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet } = require('./calcul.js');
+const a = require('assert'), { conseiller, tropTot, VOITURES, sansRecharger, liensMaps, lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet } = require('./calcul.js');
 const proche = (x, y, t = 1e-6) => a(Math.abs(x - y) <= t, `${x} != ${y}`);
 
 for (const [t, p] of [['0,39€ / kWh', .39], ['HPC 49cts/Kwh', .49], ['59 cts/kWh', .59], ['0.69€ / kwh', .69],
@@ -93,6 +93,8 @@ for (const [km, depart, reste, assez] of [[150, 80, 30, 80], [200, 80, 13.5, 90]
 }
 // Trop tôt pour recharger : à moins de 20 km, ou avec plus de 60 % de batterie (ici 0,4 % au km)
 for (const [km, depart, tot] of [[19, 30, true], [21, 30, false], [49, 80, true], [51, 80, false]]) a.strictEqual(tropTot({ km }, { batterie: 50, conso: 20, depart }), tot);
+// Éviter une recharge trop tôt ne doit jamais coûter plus de 1 €
+for (const [prix, choix] of [[.41, 'tard'], [.9, 'tot']]) a.strictEqual(ids(conseiller({ km: 250, min: 160 }, [{ ...pasChere, id: 'tot', km: 45, prix: .4 }, { ...pasChere, id: 'tard', km: 150, prix }], v, 30)), choix);
 a.deepStrictEqual(VOITURES['MG4 64 kWh'], [MG4.batterie, MG4.pmax, MG4.conso]); // les anciens réglages restent reconnus
 for (const x of Object.values(VOITURES)) a(x.length === 3 && x[0] > 20 && x[1] > 30 && x[2] > 10 && x[2] < 35);
 console.log('OK');

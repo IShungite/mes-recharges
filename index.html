@@ -576,18 +576,17 @@ const arrets = r => Math.round(r.minutes) - Math.round(T.min); // charge, détou
 const MAISON = .2; // €/kWh, tarif réglementé option Base au 1er août 2026, arrondi
 const AUTO = 'Autoroute', COURT = 'Charge plus courte';
 
-const conseiller = (c, v, h) => optimiser(T, c.filter(b => !tropTot(b, v)), v, h) || optimiser(T, c, v, h);
 function calculerPlans() {
   B.forEach(b => { [b.prix, b.source] = prixDe(b); b.frais = !b.autoroute && b.payant ? V.sortie : 0; });
   const P = B.filter(b => visible(b) && !b.kwIncertain); plans = [];
   for (const [nom, c, h] of [['Conseillé', P, V.valeur], ['Moins cher', P, 3], ['Plus rapide', P, 300], [AUTO, P.filter(b => b.autoroute), V.valeur]]) {
-    const r = (nom === 'Moins cher' ? optimiser(T, c, V, h) : conseiller(c, V, h)); if (!r) { if (nom !== AUTO || T.peage?.eur !== 0) plans.push({ noms: [nom] }); continue; }
+    const r = (nom === 'Moins cher' ? optimiser(T, c, V, h) : conseiller(T, c, V, h)); if (!r) { if (nom !== AUTO || T.peage?.eur !== 0) plans.push({ noms: [nom] }); continue; }
     const cle = cleDe(idsDe(r)), meme = plans.find(p => p.cle === cle); // deux objectifs, même trajet : une seule colonne
     meme ? meme.noms.push(nom) : plans.push({ noms: [nom], cle, ids: idsDe(r) });
   }
   // Recharger moins que le minimum voulu est proposé à part, si on y gagne vraiment sans ajouter d'arrêt. Jamais moins de 10 min.
   const base = plans[0].ids?.length && evaluer(plans[0].ids, V.arretMin), prix = r => r.cout + r.frais + r.minutes * Math.max(V.valeur, 30) / 60; let mieux = base && prix(base) - 1, court = null;
-  if (base) for (let min = 10; min < V.arretMin; min += 5) { const r = conseiller(P, avecMin(min), V.valeur); if (r.etapes.length <= base.etapes.length && prix(r) < mieux) { mieux = prix(r); court = { noms: [COURT], ids: idsDe(r), cle: `${cleDe(idsDe(r))}|${min}`, min }; } }
+  if (base) for (let min = 10; min < V.arretMin; min += 5) { const r = conseiller(T, P, avecMin(min), V.valeur); if (r.etapes.length <= base.etapes.length && prix(r) < mieux) { mieux = prix(r); court = { noms: [COURT], ids: idsDe(r), cle: `${cleDe(idsDe(r))}|${min}`, min }; } }
   if (court) plans.splice(1, 0, court);
 }
 const ref = () => { const p = plans.find(p => p.noms.includes(AUTO)); return p?.ids && evaluer(p.ids, V.arretMin); };

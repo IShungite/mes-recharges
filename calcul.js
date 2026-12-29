@@ -141,8 +141,12 @@ function coutsVia(trajet, bornes, v, eurHeure, verrou = []) {
   return via;
 }
 
-// S'arrêter juste après le départ, ou avec plus de 60 % de batterie : conseillé seulement à défaut d'autre solution
+// S'arrêter juste après le départ, ou avec plus de 60 % de batterie : évité si l'attente ne coûte pas plus de 1 € (temps compris)
 const tropTot = (b, v) => b.km < Math.max(20, (v.depart - 60) * v.batterie / v.conso);
+function conseiller(trajet, bornes, v, eurHeure) {
+  const tout = optimiser(trajet, bornes, v, eurHeure), tard = optimiser(trajet, bornes.filter(b => !tropTot(b, v)), v, eurHeure), prix = r => r.cout + r.frais + r.minutes * eurHeure / 60;
+  return tard && prix(tard) - prix(tout) <= 1 ? tard : tout;
+}
 
 // Sans aucun arrêt : batterie restante à l'arrivée (null si elle est vide avant), et batterie au départ (par pas de 5 %) qui suffirait, null si même 100 % ne suffit pas
 function sansRecharger(trajet, v) {
@@ -190,4 +194,4 @@ function liensMaps(a, b, arrets, max) {
   return liens;
 }
 
-if (typeof module !== 'undefined') module.exports = { tropTot, VOITURES, sansRecharger, liensMaps, lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet };
+if (typeof module !== 'undefined') module.exports = { conseiller, tropTot, VOITURES, sansRecharger, liensMaps, lireTarif, optimiser, coutsVia, tronconImpossible, puissance, MG4, tauxPeage, encoderTrajet, decoderTrajet };
